@@ -4,12 +4,15 @@ using System.Text;
 using System.Text.Json;
 using Authnomaly.Domain;
 using Authnomaly.Repositories.DatabaseRepositories;
+using Polly;
+using Polly.Retry;
 using Xunit;
 using Xunit.Abstractions;
+using Microsoft.Extensions.Http.Resilience;
 
 namespace Authnomaly.Tests;
 
-public class RateLimitingTests
+public class RateLimitingTests : IDisposable
 {
     private ITestOutputHelper _output;
     private TestDb _db;
@@ -32,10 +35,35 @@ public class RateLimitingTests
          * add app
          */
     }
-    private static readonly HttpClient SharedClient = new(new SocketsHttpHandler
+    private static readonly ResiliencePipeline<HttpResponseMessage> Pipeline = new 
+             ResiliencePipelineBuilder<HttpResponseMessage>()
+            .AddRetry<HttpResponseMessage>(
+            new RetryStrategyOptions<HttpResponseMessage>()
+            {
+                ShouldHandle = new PredicateBuilder<HttpResponseMessage>()
+                    .HandleResult(r=>r.StatusCode==(HttpStatusCode)503),
+                MaxRetryAttempts = 30,
+                Delay = TimeSpan.FromMilliseconds(300),
+                BackoffType = DelayBackoffType.Exponential,
+                UseJitter = true
+            }).Build();
+    /*
+    new SocketsHttpHandler(
     {
-        MaxConnectionsPerServer = 256
-    }) { BaseAddress = new Uri($"http://localhost:8080") };
+        MaxConnectionsPerServer = 256,
+    }) 
+     */
+    private static readonly HttpClient SharedClient = new(new ResilienceHandler(Pipeline)
+    {
+        InnerHandler = new SocketsHttpHandler()
+        {
+            MaxConnectionsPerServer = 256
+        }
+    })
+    {
+        BaseAddress = new Uri($"http://localhost:8080"),
+        Timeout = TimeSpan.FromSeconds(500)
+    };
     private IReadOnlyDictionary<InAppEndpoint, string> knownEndpoints =
         new Dictionary<InAppEndpoint, string>()
         {
@@ -468,5 +496,9 @@ public class RateLimitingTests
         {
             foreach (var id in idsForDeletion) await repo.Delete(id);
         }
+    }
+    public void Dispose()
+    {
+        _db.Dispose();
     }
 }

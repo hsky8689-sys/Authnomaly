@@ -40,9 +40,16 @@ public class ClientsController:ControllerBase
         if (password.Equals("")) return BadRequest(new { message = "Password cannot be empty" });
         LoginAttempt newEntry = DeviceDetails.CollectAttemptData(HttpContext);
         newEntry.Username = username;
-        User found = await _authService.Login(username, password,newEntry);
-        Console.WriteLine($"Found user id:{found.Id}");
-        if (found.Id == 0) return BadRequest(new { message = "Wrong credentials" });
+        User found = new User(0,"","");
+        try
+        {
+            found = await _authService.Login(username, password, newEntry);
+        }
+        catch (QueueFullException exception)
+        {
+            return Problem(statusCode:503,detail:exception.Message,title:"Server overloaded at the momment");
+        }
+        if (found.Id== 0) return BadRequest(new { message = "Wrong credentials" });
         var lastSigning = await _jwtService.GetLastPrivateKey();
         var lastPrivate = _protectionApiService.GetPrivateKey(lastSigning);
         var jwt = JwtUtils.CreateJwt(username,Guid.NewGuid(),lastPrivate);
@@ -60,7 +67,7 @@ public class ClientsController:ControllerBase
                 currentCoordinates.crtLongitude!.Value,
                 lastLogin.longitude!.Value) / (deviceData.AttemptTime!.Value.Subtract(lastLogin.timestamp)).TotalHours >= 1000)
         {
-            // trust factor handle not ready by now...
+            return BadRequest(new { message = "Suspicious request blocked" }); 
         }
         return Ok(new {token=jwt,message=$"Login successful for user {found.Username}"});
     }
@@ -73,9 +80,10 @@ public class ClientsController:ControllerBase
         var registered = await _authService.Authenticate(username, password, email);
         return registered.authenticated 
                 ? Ok(new { message = "User was succesfully created" })
-                : BadRequest(new {message=registered.message});
+                : registered.message.Equals("Server overloaded") 
+                    ? Problem(statusCode:503,detail:registered.message,title:"Server overloaded at the momment") 
+                    : BadRequest(new {message=registered.message});
     }
-
     [HttpPost("refresh")]
     public async Task<IActionResult> HandleRefresh([FromBody] IDictionary<string, string> refreshData)
     {

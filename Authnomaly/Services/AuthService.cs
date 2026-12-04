@@ -45,6 +45,7 @@ public sealed class AuthService
                 _logger.LogError("User wasn't added");
                 return (authenticated, "User with given username already exists");
             }
+
             _logger.LogDebug(new StringBuilder(callData).Append($"Last added user id:{lastId}").ToString());
             hashedPasswordData = Encryption.HashPassword(password);
             User newUser = new User(lastId, username, email);
@@ -56,6 +57,7 @@ public sealed class AuthService
                 _logger.LogError("Credentials weren't added");
                 return (authenticated, message);
             }
+
             _logger.LogDebug(new StringBuilder(callData).Append($"Last added user credentials id:{lastCredsId}")
                 .ToString());
             authenticated = true;
@@ -63,7 +65,14 @@ public sealed class AuthService
             scope.Complete();
             return (authenticated, message);
         }
-        catch(Exception e)
+        catch (QueueFullException exception)
+        {
+            authenticated = false;
+            message = "Server overloaded";
+            _logger.LogWarning(new StringBuilder(callData).Append($"Password hashing queue overflow:{exception.StackTrace}").ToString());
+            return (authenticated, message);
+        }
+        catch(Exception e) when(e is not QueueFullException)
         {
             authenticated = false;
             message = "Your account could not be created";
@@ -91,22 +100,15 @@ public sealed class AuthService
     }
     public async Task<User> Login(string username,string password,LoginAttempt attempt,long applicationId = 1L)
     {
-        try
-        {
-            User found = await _usersRepo.FindByUsername(username);
-            if (found.Id == 0) 
+        User found = await _usersRepo.FindByUsername(username);
+        if (found.Id == 0) 
+                return new User(0, "", ""); 
+        var credentials = await _credentialsRepo.FindByUserId(found.Id);
+        if (credentials.Id == 0) 
                 return new User(0, "", "");
-            var credentials = await _credentialsRepo.FindByUserId(found.Id);
-            if (credentials.Id == 0) 
-                return new User(0, "", "");
-            var ok = Encryption.VerifyPassword(password, Convert.FromBase64String(credentials.PasswordHash), credentials.Salt);
-            attempt.Succeeded = ok;
-            await _loginAttempts.Add(attempt);
-            return ok ? found : new User(0, "", "");
-        }
-        catch
-        {
-            throw;
-        }   
+        var ok = Encryption.VerifyPassword(password, Convert.FromBase64String(credentials.PasswordHash), credentials.Salt);
+        attempt.Succeeded = ok;
+        await _loginAttempts.Add(attempt);
+        return ok ? found : new User(0, "", "");
     }
 }
