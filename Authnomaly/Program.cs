@@ -34,9 +34,9 @@ public class MainClass
         Console.WriteLine($"Migrations error: {e.Message}");
     }
     var builder = WebApplication.CreateBuilder(args); 
-    builder.Services.AddSingleton<IProxyConfigProvider, DatabaseProxyConfigProvider>();
-    builder.Services.AddReverseProxy()
-                    .LoadFromMemory(new List<RouteConfig>(), new List<ClusterConfig>());
+    //builder.Services.AddSingleton<IProxyConfigProvider, DatabaseProxyConfigProvider>();//TODO repara dependentele docker pt YARP
+    //builder.Services.AddReverseProxy()
+    //                .LoadFromMemory(new List<RouteConfig>(), new List<ClusterConfig>());
     builder.Services.AddDbContext<AuthnomalyDatabaseContext>(options => options.UseNpgsql($"Host={databaseHost};Database={databaseName};Username={databaseUsername};Password={databasePassword}"));
     builder.Services.AddScoped<ISigningKeyStore,SigningKeysRepository>();
     builder.Services.AddScoped<ISigningKeyProtection, DataProtectionAPIService>();
@@ -71,7 +71,7 @@ public class MainClass
     app.UseMiddleware<RatelimitFilter>();
     // after routing (implicit in WebApplication) and before the endpoints; the timer starts here, so the rate limit time isn't counted
     app.UseRequestTimeouts();
-    app.MapReverseProxy();
+    //app.MapReverseProxy();
     app.Map("/host", (context =>
     {
         //context.RequestServices.GetRequiredService<InMemoryConfigProvider>().Update(GetRoutes(), GetClusters());
@@ -84,6 +84,7 @@ public class AuthnomalyDatabaseContextFactory : IDesignTimeDbContextFactory<Auth
 {
     public AuthnomalyDatabaseContext CreateDbContext(string[] args)
     {
+        DotNetEnv.Env.NoClobber().TraversePath().Load();
         var options = new DbContextOptionsBuilder<AuthnomalyDatabaseContext>();
         return new AuthnomalyDatabaseContext(options.Options);
     }
