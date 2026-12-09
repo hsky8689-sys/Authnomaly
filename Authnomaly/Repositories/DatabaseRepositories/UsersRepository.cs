@@ -45,7 +45,7 @@ public class UsersRepository : IUsersRepo
     {
         try
         {
-            return (await _context.users.AsNoTracking()
+            return (await _context.Users.AsNoTracking()
                 .Where(u => u.Id.Equals(id))
                 .SingleOrDefaultAsync()) ?? new User(0, "", "");
         }
@@ -59,7 +59,7 @@ public class UsersRepository : IUsersRepo
     {
         try
         {
-            return await _context.users
+            return await _context.Users
                                  .Where(u => u.Id.Equals(id))
                                  .ExecuteDeleteAsync() == 1;
         }
@@ -71,7 +71,7 @@ public class UsersRepository : IUsersRepo
 
     public async Task<User> FindByUsername(string username)
     {
-            return (await _context.users
+            return (await _context.Users
                 .Where(u => u.Username.Equals(username))
                 .SingleOrDefaultAsync()) ?? new User(0, "", "");
     }
@@ -80,7 +80,7 @@ public class UsersRepository : IUsersRepo
     {
         try
         {
-            return await _context.users.Where(u => u.Id == userId && u.Username.Equals(oldUsername))
+            return await _context.Users.Where(u => u.Id == userId && u.Username.Equals(oldUsername))
                        .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.Username, newUsername)) == 1;
         }
         catch (PostgresException pe)

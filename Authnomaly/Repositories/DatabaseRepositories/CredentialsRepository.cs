@@ -17,7 +17,7 @@ public class CredentialsRepository : ICredentialsRepo
     {
         try
         {
-            var res = await _context.authCredentials
+            var res = await _context.AuthCredentials
                 .AsNoTracking()
                 .SingleOrDefaultAsync(c => c.Owner.Id.Equals(userId));
             return res is null ? new AuthCredentials(0) : res;
@@ -35,7 +35,7 @@ public class CredentialsRepository : ICredentialsRepo
     {
         try
         {
-            var rows = await _context.authCredentials
+            var rows = await _context.AuthCredentials
                 .Where(c => c.Id == userId && c.PasswordHash == oldPasswordHash && c.Salt == oldPasswordSalt)
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(c => c.PasswordHash, newPasswordHash)
@@ -51,7 +51,7 @@ public class CredentialsRepository : ICredentialsRepo
     {
         try
         {
-            var res = await _context.authCredentials
+            var res = await _context.AuthCredentials
                                                                  .Where(c => c.Id.Equals(id))
                                                                  .FirstOrDefaultAsync();
             return res is null ? new AuthCredentials(0) : res;
@@ -65,7 +65,7 @@ public class CredentialsRepository : ICredentialsRepo
     {
         try
         {
-            return await _context.authCredentials.Where(c => c.Id.Equals(id))
+            return await _context.AuthCredentials.Where(c => c.Id.Equals(id))
                                                  .ExecuteDeleteAsync() == 1;
         }
         catch

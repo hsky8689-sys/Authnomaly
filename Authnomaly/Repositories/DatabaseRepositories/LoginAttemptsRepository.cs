@@ -16,7 +16,7 @@ public class LoginAttemptsRepository : ILoginAttemptsRepo
     {
         try
         {
-            var found = await _context.loginAttempts.
+            var found = await _context.LoginAttempts.
                                    Where(la => la.Id.Equals(id)).
                                    FirstOrDefaultAsync();
             return found is not null ? found : new LoginAttempt(0);
@@ -30,7 +30,7 @@ public class LoginAttemptsRepository : ILoginAttemptsRepo
     {
         try
         {
-            return await _context.loginAttempts.Where(la => la.Id.Equals(id))
+            return await _context.LoginAttempts.Where(la => la.Id.Equals(id))
                                                .ExecuteDeleteAsync() == 1;
         }
         catch
@@ -42,7 +42,7 @@ public class LoginAttemptsRepository : ILoginAttemptsRepo
     {
         try
         {
-            await _context.loginAttempts.AddAsync(entity);
+            await _context.LoginAttempts.AddAsync(entity);
             var added = await _context.SaveChangesAsync();
             return added == 1 ? entity.Id : 0;
         }
@@ -60,7 +60,7 @@ public class LoginAttemptsRepository : ILoginAttemptsRepo
     {
         try
         {
-            return await _context.loginAttempts.AsNoTracking()
+            return await _context.LoginAttempts.AsNoTracking()
                 .Where(la => la.Username.Equals(username))
                 .ToListAsync();
         }

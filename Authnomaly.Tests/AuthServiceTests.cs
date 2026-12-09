@@ -252,8 +252,8 @@ public class AuthServiceTests
         }
         finally
         {
-            User? last = await context.Context.users.OrderByDescending(u => u.Id).FirstOrDefaultAsync();
-            _output.WriteLine((await context.Context.users.Where(u => u.Id == last!.Id).ExecuteDeleteAsync()).ToString());
+            User? last = await context.Context.Users.OrderByDescending(u => u.Id).FirstOrDefaultAsync();
+            _output.WriteLine((await context.Context.Users.Where(u => u.Id == last!.Id).ExecuteDeleteAsync()).ToString());
         }
     }
     [Theory]
@@ -288,7 +288,7 @@ public class AuthServiceTests
         }
         finally
         {
-            await context.Context.users.Where(u => u.Id == userId).ExecuteDeleteAsync();
+            await context.Context.Users.Where(u => u.Id == userId).ExecuteDeleteAsync();
         }
     }
 
@@ -325,7 +325,7 @@ public class AuthServiceTests
         }
         finally
         {
-            await context.Context.users.Where(u => u.Id == userId).ExecuteDeleteAsync();
+            await context.Context.Users.Where(u => u.Id == userId).ExecuteDeleteAsync();
         }
     }
     internal AuthService MakeUnmockedService(TestScope scope)

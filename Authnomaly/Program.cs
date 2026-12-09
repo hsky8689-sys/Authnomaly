@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using StackExchange.Redis;
+using Yarp.ReverseProxy.Configuration;
 
 public class MainClass
 {
@@ -32,7 +33,10 @@ public class MainClass
     {
         Console.WriteLine($"Migrations error: {e.Message}");
     }
-    var builder = WebApplication.CreateBuilder(args);
+    var builder = WebApplication.CreateBuilder(args); 
+    builder.Services.AddSingleton<IProxyConfigProvider, DatabaseProxyConfigProvider>();
+    builder.Services.AddReverseProxy()
+                    .LoadFromMemory(new List<RouteConfig>(), new List<ClusterConfig>());
     builder.Services.AddDbContext<AuthnomalyDatabaseContext>(options => options.UseNpgsql($"Host={databaseHost};Database={databaseName};Username={databaseUsername};Password={databasePassword}"));
     builder.Services.AddScoped<ISigningKeyStore,SigningKeysRepository>();
     builder.Services.AddScoped<ISigningKeyProtection, DataProtectionAPIService>();
@@ -56,6 +60,8 @@ public class MainClass
     builder.Services.AddHttpClient();
     builder.Services.AddScoped<JwtService>();
     builder.Services.AddControllers();
+    // needed by YARP routes with Timeout/TimeoutPolicy (without the middleware those routes answer 500)
+    builder.Services.AddRequestTimeouts();
     builder.Services.AddHostedService<KeyPairRotationService>();
     builder.Services.AddHostedService<CleanupSecurityKeysService>();
     builder.Services.AddDataProtection().PersistKeysToDbContext<AuthnomalyDatabaseContext>()
@@ -63,10 +69,14 @@ public class MainClass
     var app = builder.Build();
     app.MapControllers();
     app.UseMiddleware<RatelimitFilter>();
-    app.Map("/host", (IAsyncResult r) =>
+    // after routing (implicit in WebApplication) and before the endpoints; the timer starts here, so the rate limit time isn't counted
+    app.UseRequestTimeouts();
+    app.MapReverseProxy();
+    app.Map("/host", (context =>
     {
-        //TODO YARP dynamic endpoint configuration 
-    });
+        //context.RequestServices.GetRequiredService<InMemoryConfigProvider>().Update(GetRoutes(), GetClusters());
+        return Task.CompletedTask;
+    }));
     app.Run(); 
     }
 }
