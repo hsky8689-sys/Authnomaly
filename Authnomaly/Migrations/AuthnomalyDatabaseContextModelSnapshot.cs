@@ -71,6 +71,43 @@ namespace Authnomaly.Migrations
                     b.ToTable("ClusterCustomActiveHealthCheckConfigurations");
                 });
 
+            modelBuilder.Entity("Authnomaly.Domain.ClusterCustomDestination", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ClusterId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("DestinationId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Health")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Host")
+                        .HasColumnType("text");
+
+                    b.Property<Dictionary<string, string>>("Metadata")
+                        .HasColumnType("hstore");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClusterId", "DestinationId")
+                        .IsUnique();
+
+                    b.ToTable("ClusterCustomDestinations");
+                });
+
             modelBuilder.Entity("Authnomaly.Domain.ClusterCustomHttpClientConfig", b =>
                 {
                     b.Property<string>("Id")
@@ -589,6 +626,15 @@ namespace Authnomaly.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("Authnomaly.Domain.ClusterCustomDestination", b =>
+                {
+                    b.HasOne("Authnomaly.Domain.CustomClusterConfig", null)
+                        .WithMany("Destinations")
+                        .HasForeignKey("ClusterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Authnomaly.Domain.CustomClusterConfig", b =>
                 {
                     b.HasOne("Authnomaly.Domain.ClusterCustomActiveHealthCheck", "ActiveHealthCheck")
@@ -685,6 +731,11 @@ namespace Authnomaly.Migrations
                     b.Navigation("Owner");
 
                     b.Navigation("RouteConfig");
+                });
+
+            modelBuilder.Entity("Authnomaly.Domain.CustomClusterConfig", b =>
+                {
+                    b.Navigation("Destinations");
                 });
 
             modelBuilder.Entity("Authnomaly.Domain.CustomTransformsConfig", b =>

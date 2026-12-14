@@ -489,6 +489,7 @@ public class CustomClusterConfig : Entity<string>
     // "HealthyAndUnknown" (YARP default when null) or "HealthyOrPanic"; any other name fails YARP's validation
     private string? _availableDestinationsPolicy;
     private Dictionary<string, string>? _metadata; // hstore column (Npgsql maps Dictionary<string,string>, not the interfaces)
+    private List<ClusterCustomDestination> _destinations = []; // rows in ClusterCustomDestinations, deleted with the cluster
 
     public string? LoadBalancingPolicy
     {
@@ -538,6 +539,12 @@ public class CustomClusterConfig : Entity<string>
         set => _metadata = value;
     }
 
+    public List<ClusterCustomDestination> Destinations
+    {
+        get => _destinations;
+        set => _destinations = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
     public CustomClusterConfig(string id) : base(id)
     {
     }
@@ -560,6 +567,67 @@ public class CustomClusterConfig : Entity<string>
         CustomSessionAffinity = customSessionAffinity;
         Metadata = metadata;
         AvailableDestinationsPolicy = availableDestinationsPolicy;
+    }
+}
+// one backend of a cluster: YARP's DestinationConfig, keyed by DestinationId inside ClusterConfig.Destinations
+[Table("ClusterCustomDestinations")]
+[PrimaryKey("Id")]
+public class ClusterCustomDestination : Entity<long>
+{
+    // the key in ClusterConfig.Destinations; unique per cluster. Session affinity follows this id, not the address,
+    // so it must stay the same across edits/reloads
+    private string _destinationId;
+    private string _address; // e.g. "https://10.0.0.5:8443"
+    private string? _health; // separate address for active health checks; null = Address
+    private string? _host; // Host header sent to this destination; null = YARP's default
+    private Dictionary<string, string>? _metadata; // hstore column
+
+    public string DestinationId
+    {
+        get => _destinationId;
+        set => _destinationId = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    public string Address
+    {
+        get => _address;
+        set => _address = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    public string? Health
+    {
+        get => _health;
+        set => _health = value;
+    }
+
+    public string? Host
+    {
+        get => _host;
+        set => _host = value;
+    }
+
+    public Dictionary<string, string>? Metadata
+    {
+        get => _metadata;
+        set => _metadata = value;
+    }
+
+    public ClusterCustomDestination(long id) : base(id)
+    {
+    }
+
+    public ClusterCustomDestination(long id,
+                                    string destinationId,
+                                    string address,
+                                    string? health,
+                                    string? host,
+                                    Dictionary<string, string>? metadata) : base(id)
+    {
+        DestinationId = destinationId;
+        Address = address;
+        Health = health;
+        Host = host;
+        Metadata = metadata;
     }
 }
 [Table("CustomRoutesConfigurations")]

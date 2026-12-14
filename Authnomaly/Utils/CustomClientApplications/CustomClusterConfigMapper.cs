@@ -6,7 +6,8 @@ namespace Authnomaly.Utils;
 public class CustomClusterConfigMapper
 {
     // usable as clusters.Select(CustomClusterConfigMapper.ToClusterConfig)
-    // needs loaded: PassiveHealthCheck, ActiveHealthCheck, CustomHttpClientConfig, CustomHttpRequestConfig, CustomSessionAffinity
+    // needs loaded: Destinations, PassiveHealthCheck, ActiveHealthCheck, CustomHttpClientConfig, CustomHttpRequestConfig, CustomSessionAffinity
+    // (Destinations not Include-d = an empty list = a cluster with no backend, YARP answers 503)
     public static ClusterConfig ToClusterConfig(CustomClusterConfig cluster)
     {
         return new ClusterConfig
@@ -18,7 +19,7 @@ public class CustomClusterConfigMapper
             HttpClient = ClusterCustomHttpClientConfigMapper.ToHttpClientConfig(cluster.CustomHttpClientConfig),
             HttpRequest = ClusterCustomHttpRequestConfigMapper.ToForwarderRequestConfig(cluster.CustomHttpRequestConfig),
             Metadata = cluster.Metadata,
-            // Destinations: not modeled yet
+            Destinations = ClusterCustomDestinationMapper.ToDestinations(cluster.Destinations),
         };
     }
 

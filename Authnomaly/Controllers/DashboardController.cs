@@ -14,9 +14,15 @@ namespace Authnomaly.Controllers;
 public class DashboardController:ControllerBase
 {
     private readonly JwtService _jwtService;
-    public DashboardController(JwtService jwtService)
+    private readonly RatelimitService _ratelimitService;
+    private readonly ClientApplicationsService _clientApplicationsService;
+    public DashboardController(JwtService jwtService,
+                               RatelimitService ratelimitService,
+                               ClientApplicationsService clientApplicationsService)
     {
         _jwtService = jwtService;
+        _ratelimitService = ratelimitService;
+        _clientApplicationsService = clientApplicationsService;
     }
     [HttpDelete("admins/{id}")]
     [Authorize(Policy = "RequireAdmin")]

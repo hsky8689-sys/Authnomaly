@@ -13,9 +13,6 @@ public sealed class AuthService
      private readonly ILoginAttemptsRepo _loginAttempts;
      private readonly ISigningKeyStore _keyStore;
      private readonly ILogger<AuthService> _logger;
-     /*
-     private readonly IRegisteredApplicationsRepo _registeredApplications;
-     */
     public AuthService(IUsersRepo usersRepo,
                        ICredentialsRepo credentialsRepo,
                        ILoginAttemptsRepo loginAttemptsRepo,

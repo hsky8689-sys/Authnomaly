@@ -49,12 +49,13 @@ public class MainClass
     builder.Services.AddScoped<IReverseProxyRepository, ReverseProxyRepository>();
     // the provider creates the IProxyConfig instances itself (one per load), so IProxyConfig is not registered in DI
     builder.Services.AddSingleton<IProxyConfigProvider, RegisteredClientApplicationsConfigProvider>();
-    //builder.Services.AddReverseProxy();
+    builder.Services.AddReverseProxy();
                     //.LoadFromMemory(new List<RouteConfig>(), new List<ClusterConfig>());
     builder.Services.AddDbContext<AuthnomalyDatabaseContext>(options => options.UseNpgsql($"Host={databaseHost};Database={databaseName};Username={databaseUsername};Password={databasePassword}"));
     builder.Services.AddScoped<ISigningKeyStore,SigningKeysRepository>();
     builder.Services.AddScoped<ISigningKeyProtection, DataProtectionAPIService>();
     builder.Logging.AddLog4Net("log4net.config");
+    builder.Services.AddCors();
     builder.Services.AddScoped<DataProtectionAPIService>();
     builder.Services.AddScoped<IUsersRepo, UsersRepository>();
     builder.Services.AddScoped<ICredentialsRepo, CredentialsRepository>();
@@ -65,6 +66,8 @@ public class MainClass
     builder.Services.AddScoped<IRateLimitKeysRepo,EndpointLimitDataRepository>();
     builder.Services.AddSingleton<IReadOnlyLimitKeysRepo,RatelimitReadonlyRepository>();
     builder.Services.AddSingleton<AuthnomalyDatabaseContextFactory>();
+    builder.Services.AddScoped<ClientApplicationsService>();
+    builder.Services.AddScoped<RatelimitService>();
     builder.Services.AddScoped<AuthService>();
     var redis = ConnectionMultiplexer.Connect($"{redisHost},abortConnect=false");
     builder.Services.AddSingleton<IConnectionMultiplexer>(redis);
@@ -85,7 +88,8 @@ public class MainClass
     app.UseMiddleware<RatelimitFilter>();
     // after routing (implicit in WebApplication) and before the endpoints; the timer starts here, so the rate limit time isn't counted
     app.UseRequestTimeouts();
-    //app.MapReverseProxy();
+    app.UseCors();
+    app.MapReverseProxy();
     app.Map("/host", (context =>
     {
         //context.RequestServices.GetRequiredService<InMemoryConfigProvider>().Update(GetRoutes(), GetClusters());

@@ -26,6 +26,7 @@ public class AuthnomalyDatabaseContext : DbContext,IDataProtectionKeyContext
     public DbSet<ClusterCustomPassiveHealthCheck> ClusterCustomPassiveHealthChecks { get; set; }
     public DbSet<CustomTransformsConfig> CustomTransformsConfigs { get; set; }
     public DbSet<CustomRouteTransform> CustomRouteTransforms { get; set; }
+    public DbSet<ClusterCustomDestination> ClusterCustomDestinations { get; set; }
     /*to be added for the next entities*/
     public AuthnomalyDatabaseContext(DbContextOptions<AuthnomalyDatabaseContext> options):base(options)
     {
@@ -112,6 +113,17 @@ public class AuthnomalyDatabaseContext : DbContext,IDataProtectionKeyContext
         // one transform per position in a list
         modelBuilder.Entity<CustomRouteTransform>()
             .HasIndex("TransformsConfigId", nameof(CustomRouteTransform.Order))
+            .IsUnique();
+        // a cluster's destinations belong to it: FK "ClusterId" on each row, deleted with the cluster
+        modelBuilder.Entity<CustomClusterConfig>()
+            .HasMany(c => c.Destinations)
+            .WithOne()
+            .HasForeignKey("ClusterId")
+            .IsRequired();
+        // DestinationId is the key in YARP's Destinations dictionary: unique per cluster.
+        // Nothing here stops the same Address in different clusters (the squatting question is still open)
+        modelBuilder.Entity<ClusterCustomDestination>()
+            .HasIndex("ClusterId", nameof(ClusterCustomDestination.DestinationId))
             .IsUnique();
         // clusters are not reusable: at most one route per cluster
         modelBuilder.Entity<CustomRouteConfig>()

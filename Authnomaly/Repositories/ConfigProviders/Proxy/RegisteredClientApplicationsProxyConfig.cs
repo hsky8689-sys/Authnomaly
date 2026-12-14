@@ -44,7 +44,7 @@ public class RegisteredClientApplicationsProxyConfig : IProxyConfig
         using var scope = _scopeFactory.CreateScope();
         var clustersRepo = scope.ServiceProvider.GetRequiredService<IClustersRepo>();
         Task<IReadOnlyList<CustomClusterConfig>> clusters = clustersRepo.GetAll();
-        while(!clusters.IsCompleted){}
+        while (!clusters.IsCompleted){}
         Clusters = clusters.Result.Select(r=>CustomClusterConfigMapper.ToClusterConfig(r)).ToImmutableList();
         return Clusters;
     }
