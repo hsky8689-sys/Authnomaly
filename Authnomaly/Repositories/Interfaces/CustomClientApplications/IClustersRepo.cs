@@ -1,6 +1,8 @@
-﻿namespace Authnomaly.Repositories.Interfaces;
+﻿using Authnomaly.Domain;
 
-public class IClustersRepo
+namespace Authnomaly.Repositories.Interfaces;
+
+public interface IClustersRepo : IRepo<CustomClusterConfig,string>
 {
-    
+    Task<IReadOnlyList<CustomClusterConfig>> GetAll(); 
 }

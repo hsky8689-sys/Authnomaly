@@ -1,4 +1,7 @@
-﻿using Authnomaly.Domain;
+﻿using System.Collections.Immutable;
+using Authnomaly.Domain;
+using Authnomaly.Repositories.Interfaces;
+using Authnomaly.Utils;
 using Microsoft.Extensions.Primitives;
 using Yarp.ReverseProxy.Configuration;
 
@@ -7,16 +10,16 @@ namespace Authnomaly.Repositories.ConfigProviders.Proxy;
 public class RegisteredClientApplicationsProxyConfig : IProxyConfig
 {
     private CancellationTokenSource _cts = new CancellationTokenSource();
-    private AuthnomalyDatabaseContext _context;
-    public RegisteredClientApplicationsProxyConfig(IReadOnlyList<RouteConfig> routes, 
-        IReadOnlyList<ClusterConfig> clusters)
+    private readonly IServiceScopeFactory _scopeFactory;
+    public RegisteredClientApplicationsProxyConfig(IServiceScopeFactory scopeFactory)
     {
-        Routes = routes;
-        Clusters = clusters;
-        ChangeToken = new CancellationChangeToken(_cts.Token);
+        _scopeFactory = scopeFactory;
+        Routes = ImmutableList<RouteConfig>.Empty;
+        Clusters = ImmutableList<ClusterConfig>.Empty;
+        ChangeToken = new CancellationChangeToken(_cts.Token); 
     }
-    public IReadOnlyList<RouteConfig> Routes { get; }
-    public IReadOnlyList<ClusterConfig> Clusters { get; }
+    public IReadOnlyList<RouteConfig> Routes { get; private set; }
+    public IReadOnlyList<ClusterConfig> Clusters { get; private set; }
     public IChangeToken ChangeToken { get; private set; }
 
     public void SignalChange()
@@ -25,21 +28,24 @@ public class RegisteredClientApplicationsProxyConfig : IProxyConfig
         ChangeToken = new CancellationChangeToken(_cts.Token);
         previousCts.Cancel();
     }
-
-    private RegisteredClientApplication BadResponse()
-    {
-        User mockUser = new User(0,"","");
-        CustomRouteConfig mockConfig = new CustomRouteConfig("not found");
-        return new RegisteredClientApplication(0, mockConfig, mockUser);
-    }
     
     public IReadOnlyList<RouteConfig> GetRoutes()
     {
-        throw new NotImplementedException();
+        using var scope = _scopeFactory.CreateScope();
+        var routesRepo = scope.ServiceProvider.GetRequiredService<IRoutesRepo>();
+        Task<IReadOnlyList<CustomRouteConfig>> routes = routesRepo.GetAll();
+        while(!routes.IsCompleted){}
+        Routes = routes.Result.Select(r=>CustomRouteConfigMapper.ToRouteConfig(r)).ToImmutableList();
+        return Routes;
     }
 
     public IReadOnlyList<ClusterConfig> GetClusters()
     {
-        throw new NotImplementedException();
+        using var scope = _scopeFactory.CreateScope();
+        var clustersRepo = scope.ServiceProvider.GetRequiredService<IClustersRepo>();
+        Task<IReadOnlyList<CustomClusterConfig>> clusters = clustersRepo.GetAll();
+        while(!clusters.IsCompleted){}
+        Clusters = clusters.Result.Select(r=>CustomClusterConfigMapper.ToClusterConfig(r)).ToImmutableList();
+        return Clusters;
     }
 }

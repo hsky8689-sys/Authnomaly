@@ -13,11 +13,3 @@ public interface IRegisteredClientApplicationsRepository : IRepo<RegisteredClien
 {
     Task<IList<RegisteredClientApplication>> GetAllClientApplications(long userId); 
 }
-public interface IUserActiveHealthChecksRepository : IRepo<ClusterCustomActiveHealthCheck, string>
-{
-       
-}
-public interface IUserPassiveHealthChecksRepository : IRepo<ClusterCustomPassiveHealthCheck, string>
-{
-    
-}

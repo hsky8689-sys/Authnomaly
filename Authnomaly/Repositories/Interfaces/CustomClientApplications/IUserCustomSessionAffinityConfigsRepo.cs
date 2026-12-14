@@ -1,6 +1,8 @@
-﻿namespace Authnomaly.Repositories.Interfaces;
+﻿using Authnomaly.Domain;
 
-public interface IUserCustomSessionAffinityConfigsRepo
+namespace Authnomaly.Repositories.Interfaces;
+
+public interface IUserCustomSessionAffinityConfigsRepo : IRepo<ClusterCustomSessionAffinity,string>
 {
     
 }

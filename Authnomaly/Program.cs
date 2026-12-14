@@ -1,10 +1,12 @@
 using Authnomaly.Middlewares.RateLimiting;
 using Authnomaly.Repositories;
+using Authnomaly.Repositories.ConfigProviders.Proxy;
 using Authnomaly.Repositories.DatabaseRepositories;
 using Authnomaly.Repositories.Interfaces;
 using Authnomaly.Repositories.MemoryRepositories;
 using Authnomaly.Services;
 using Authnomaly.Utils;
+using DotNetEnv;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -15,7 +17,7 @@ public class MainClass
 {
     public static void Main(string[] args)
     { 
-        DotNetEnv.Env.NoClobber().TraversePath().Load(); 
+        Env.NoClobber().TraversePath().Load(); 
         string redisHost = Environment.GetEnvironmentVariable("REDIS_HOST") ?? throw new ArgumentException("NO REDIS HOST SET");
         string databaseHost = Environment.GetEnvironmentVariable("DB_HOST") ?? throw new ArgumentException("NO DATABASE HOST SET"); 
         string databaseName = Environment.GetEnvironmentVariable("DB_MAIN_NAME") ?? throw new ArgumentException("NO DATABASE NAME SET");
@@ -33,10 +35,22 @@ public class MainClass
     {
         Console.WriteLine($"Migrations error: {e.Message}");
     }
-    var builder = WebApplication.CreateBuilder(args); 
-    //builder.Services.AddSingleton<IProxyConfigProvider, DatabaseProxyConfigProvider>();//TODO repara dependentele docker pt YARP
-    //builder.Services.AddReverseProxy()
-    //                .LoadFromMemory(new List<RouteConfig>(), new List<ClusterConfig>());
+    var builder = WebApplication.CreateBuilder(args);
+    builder.Services.AddScoped<IClustersRepo,ClustersRepository>();
+    builder.Services.AddScoped<IRoutesRepo,RoutesRepository>();
+    builder.Services.AddScoped<IUserActiveHealthChecksRepo,ActiveHealthChecksRepository>();
+    builder.Services.AddScoped<IUserPassiveHealthChecksRepo, PassiveHealthChecksRepository>();
+    builder.Services.AddScoped<IRegisteredClientApplicationsRepository, RegisteredClientApplicationRepository>();
+    builder.Services.AddScoped<IUserCustomHttpClientConfigsRepo, CustomHttpClientConfigsRepository>();
+    builder.Services.AddScoped<IUserCustomHttpRequestConfigsRepo, CustomHttpRequestConfigsRepository>();
+    builder.Services.AddScoped<IUserCustomSessionAffinityConfigsRepo, CustomSessionAffinityConfigsRepository>();
+    builder.Services.AddScoped<IUsersCustomCorsPoliciesRepo, CustomCorsPoliciesRepository>();
+    builder.Services.AddScoped<IUsersCustomTimeoutPoliciesRepo, CustomTimeoutPoliciesRepository>();
+    builder.Services.AddScoped<IReverseProxyRepository, ReverseProxyRepository>();
+    // the provider creates the IProxyConfig instances itself (one per load), so IProxyConfig is not registered in DI
+    builder.Services.AddSingleton<IProxyConfigProvider, RegisteredClientApplicationsConfigProvider>();
+    //builder.Services.AddReverseProxy();
+                    //.LoadFromMemory(new List<RouteConfig>(), new List<ClusterConfig>());
     builder.Services.AddDbContext<AuthnomalyDatabaseContext>(options => options.UseNpgsql($"Host={databaseHost};Database={databaseName};Username={databaseUsername};Password={databasePassword}"));
     builder.Services.AddScoped<ISigningKeyStore,SigningKeysRepository>();
     builder.Services.AddScoped<ISigningKeyProtection, DataProtectionAPIService>();
@@ -84,7 +98,7 @@ public class AuthnomalyDatabaseContextFactory : IDesignTimeDbContextFactory<Auth
 {
     public AuthnomalyDatabaseContext CreateDbContext(string[] args)
     {
-        DotNetEnv.Env.NoClobber().TraversePath().Load();
+        Env.NoClobber().TraversePath().Load();
         var options = new DbContextOptionsBuilder<AuthnomalyDatabaseContext>();
         return new AuthnomalyDatabaseContext(options.Options);
     }

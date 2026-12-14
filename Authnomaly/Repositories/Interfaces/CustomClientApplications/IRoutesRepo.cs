@@ -1,6 +1,8 @@
-﻿namespace Authnomaly.Repositories.Interfaces;
+﻿using Authnomaly.Domain;
 
-public class IRoutesRepos
+namespace Authnomaly.Repositories.Interfaces;
+
+public interface IRoutesRepo : IRepo<CustomRouteConfig,string>
 {
-    
+    Task<IReadOnlyList<CustomRouteConfig>> GetAll();
 }

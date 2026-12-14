@@ -1,6 +1,8 @@
-﻿namespace Authnomaly.Repositories.Interfaces;
+﻿using Authnomaly.Domain;
 
-public interface IUsersCustomTimeoutPoliciesRepo
+namespace Authnomaly.Repositories.Interfaces;
+
+public interface IUsersCustomTimeoutPoliciesRepo : IRepo<CustomTimeoutPolicy,string>
 {
     
 }

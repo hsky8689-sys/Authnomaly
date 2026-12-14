@@ -1,6 +1,8 @@
-﻿namespace Authnomaly.Repositories.Interfaces;
+﻿using Authnomaly.Domain;
 
-public interface IUserPassiveHealthChecksRepo
+namespace Authnomaly.Repositories.Interfaces;
+
+public interface IUserPassiveHealthChecksRepo : IRepo<ClusterCustomPassiveHealthCheck,string>
 {
     
 }

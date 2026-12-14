@@ -1,6 +1,8 @@
-﻿namespace Authnomaly.Repositories.Interfaces;
+﻿using Authnomaly.Domain;
 
-public interface IUsersCustomCorsPoliciesRepo
+namespace Authnomaly.Repositories.Interfaces;
+
+public interface IUsersCustomCorsPoliciesRepo : IRepo<CustomCorsPolicy,string>
 {
     
 }
