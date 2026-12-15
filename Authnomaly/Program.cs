@@ -1,6 +1,5 @@
 using Authnomaly.Middlewares.RateLimiting;
 using Authnomaly.Repositories;
-using Authnomaly.Repositories.ConfigProviders.Proxy;
 using Authnomaly.Repositories.DatabaseRepositories;
 using Authnomaly.Repositories.Interfaces;
 using Authnomaly.Repositories.MemoryRepositories;

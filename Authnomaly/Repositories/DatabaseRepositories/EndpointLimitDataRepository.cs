@@ -85,13 +85,15 @@ public class EndpointLimitDataRepository : IRateLimitKeysRepo
             }
             return added;
         }
-        catch (PostgresException e) when (e.InnerException is PostgresException
-                                          {
-                                              SqlState: PostgresErrorCodes.UniqueViolation
-                                          })
+        catch (PostgresException e)
         {
             _context.Entry(entity).State = EntityState.Detached;
-            return 0;
+            return e.SqlState switch
+            {
+                PostgresErrorCodes.UniqueViolation => 0,
+                PostgresErrorCodes.ForeignKeyViolation => 0,
+                _ => 0
+            };
         }
         catch (SystemException e) when (e.InnerException is ArgumentNullException | 
                                         e.InnerException is InvalidOperationException |

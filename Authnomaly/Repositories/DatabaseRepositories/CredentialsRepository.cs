@@ -81,11 +81,16 @@ public class CredentialsRepository : ICredentialsRepo
                 .SqlQuery<long>($@"SELECT add_user_credentials({entity.Id},{entity.PasswordHash},{entity.Salt}) AS ""Value""")
                 .SingleOrDefaultAsync();
         }
-        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (PostgresException e)
         {
             _context.Entry(entity).State = EntityState.Detached;
-            return 0;
-        } 
+            return e.SqlState switch
+            {
+                PostgresErrorCodes.UniqueViolation => 0,
+                PostgresErrorCodes.ForeignKeyViolation => 0,
+                _ => 0
+            };
+        }
         catch(Exception e)
         {
             throw;

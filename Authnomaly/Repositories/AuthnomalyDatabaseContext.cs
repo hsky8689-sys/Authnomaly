@@ -15,7 +15,7 @@ public class AuthnomalyDatabaseContext : DbContext,IDataProtectionKeyContext
     public DbSet<SigningKey> SigningKeys { get; set; }
     public DbSet<EndpointLimitData> EndpointLimitDatas { get; set; }
     public DbSet<RegisteredClientApplication> RegisteredClientApplications { get; set; }
-    public DbSet<CustomClusterConfig> ClusterConfigs { get; set; }
+    public DbSet<CustomClusterConfig> CustomClusterConfigs { get; set; }
     public DbSet<CustomRouteConfig> CustomRouteConfigs { get; set; }
     public DbSet<CustomCorsPolicy> CustomCorsPolicies { get; set; }
     public DbSet<CustomTimeoutPolicy> CustomTimeoutPolicies { get; set; }

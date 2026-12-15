@@ -23,16 +23,21 @@ public class UsersRepository : IUsersRepo
                 .SqlQuery<long>($@"SELECT add_user({entity.Username},{entity.Email}) AS ""Value""")
                 .SingleOrDefaultAsync();
         }
-        catch (PostgresException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (PostgresException e)
         {
             _context.Entry(entity).State = EntityState.Detached;
-            return 0;
+            return e.SqlState switch
+            {
+                PostgresErrorCodes.UniqueViolation => 0,
+                PostgresErrorCodes.ForeignKeyViolation => 0,
+                _ => 0
+            };
         }
         catch (SystemException e) when (e.InnerException is ArgumentNullException | 
                                   e.InnerException is InvalidOperationException |
                                   e.InnerException is OperationCanceledException)
         {
-            //_context.Entry(entity).State = EntityState.Detached; 
+            _context.Entry(entity).State = EntityState.Detached; 
             return 0;
         }
         catch (Exception e)
