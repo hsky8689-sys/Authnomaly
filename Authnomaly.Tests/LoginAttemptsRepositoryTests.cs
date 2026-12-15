@@ -10,7 +10,6 @@ namespace Authnomaly.Tests;
 public class LoginAttemptsRepositoryTests : IDisposable
 {
     private readonly TestDb _db = new();
-
     private static LoginAttempt NewAttempt(string username) => new(0)
     {
         Username = username,
@@ -25,7 +24,6 @@ public class LoginAttemptsRepositoryTests : IDisposable
         IpAddress = IPAddress.Parse("203.0.113.7"),
         Port = 443
     };
-
     [Fact]
     public async Task Add_ThenFindById_ReturnsSameData()
     {
@@ -52,7 +50,6 @@ public class LoginAttemptsRepositoryTests : IDisposable
             await new LoginAttemptsRepository(s.Context).Delete(id);
         }
     }
-
     [Fact]
     public async Task FindById_UnknownId_ReturnsIdZeroSentinel()
     {
@@ -60,7 +57,6 @@ public class LoginAttemptsRepositoryTests : IDisposable
         var found = await new LoginAttemptsRepository(s.Context).FindById(-12345);
         Assert.Equal(0, found.Id);
     }
-
     [Fact]
     public async Task Add_WithNullTimeAndNullFields_UsesEntityDefaults()
     {
@@ -83,7 +79,6 @@ public class LoginAttemptsRepositoryTests : IDisposable
             await new LoginAttemptsRepository(s.Context).Delete(id);
         }
     }
-
     [Fact]
     public async Task Delete_ExistingThenAgain_TrueThenFalse()
     {
@@ -98,7 +93,6 @@ public class LoginAttemptsRepositoryTests : IDisposable
             Assert.Equal(0, (await repo.FindById(id)).Id);
         }
     }
-
     [Theory]
     [InlineData(10)]
     public async Task ConcurrentAdds_EachWithOwnScope_AllSucceedWithDistinctIds(int tasks)
@@ -126,6 +120,5 @@ public class LoginAttemptsRepositoryTests : IDisposable
             }
         }
     }
-
     public void Dispose() => _db.Dispose();
 }

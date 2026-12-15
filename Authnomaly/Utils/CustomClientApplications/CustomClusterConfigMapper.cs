@@ -12,7 +12,7 @@ public class CustomClusterConfigMapper
     {
         return new ClusterConfig
         {
-            ClusterId = cluster.Id,
+            ClusterId = cluster.Id.ToString(),
             LoadBalancingPolicy = cluster.LoadBalancingPolicy,
             SessionAffinity = ClusterCustomSessionAffinityMapper.ToSessionAffinityConfig(cluster.CustomSessionAffinity),
             HealthCheck = ToHealthCheckConfig(cluster),

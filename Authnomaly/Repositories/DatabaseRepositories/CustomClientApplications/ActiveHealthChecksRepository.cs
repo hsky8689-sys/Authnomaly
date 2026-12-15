@@ -1,5 +1,6 @@
 ﻿using Authnomaly.Domain;
 using Authnomaly.Repositories.Interfaces;
+using Authnomaly.Utils;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -13,23 +14,25 @@ public class ActiveHealthChecksRepository : IUserActiveHealthChecksRepo
     {
         _context = context;
     }
-    public async Task<ClusterCustomActiveHealthCheck> FindById(string id)
+    public async Task<ClusterCustomActiveHealthCheck> FindById(Guid id)
     {
         var res = await _context.ClusterCustomActiveHealthChecks.FindAsync(id);
-        return res ?? new ClusterCustomActiveHealthCheck("not found");
+        return res ?? new ClusterCustomActiveHealthCheck(Guid.Empty);
     }
 
-    public async Task<bool> Delete(string id)
+    public async Task<bool> Delete(Guid id)
     {
+        if (EntityIds.IsDefault(id))
+            return false;
         var res = await _context.ClusterCustomActiveHealthChecks.Where(p=>p.Id.Equals(id)).ExecuteDeleteAsync();
         return res == 1;
     }
-    public async Task<string> Add(ClusterCustomActiveHealthCheck entity)
+    public async Task<Guid> Add(ClusterCustomActiveHealthCheck entity)
     {
         try
         {
-            string? res =  await _context.Database
-                .SqlQuery<string>(
+            Guid res =  await _context.Database
+                .SqlQuery<Guid>(
                     $@"
                     SELECT add_cluster_custom_active_health_check({entity.Id},
                                                                   {entity.Enabled},
@@ -40,16 +43,16 @@ public class ActiveHealthChecksRepository : IUserActiveHealthChecksRepo
                                                                   {entity.Query}) 
                     AS ""Value""")
                 .SingleOrDefaultAsync();
-            return res ?? "not found";
+            return res;
         }
         catch (PostgresException e)
         {
             _context.Entry(entity).State = EntityState.Detached;
             return e.SqlState switch
             {
-                PostgresErrorCodes.UniqueViolation => "unique key violated",
-                PostgresErrorCodes.ForeignKeyViolation => "bad value to foreign key",
-                _ => e.SqlState
+                PostgresErrorCodes.UniqueViolation => Guid.Empty,
+                PostgresErrorCodes.ForeignKeyViolation => Guid.Empty,
+                _ => Guid.Empty
             };
         }
     }

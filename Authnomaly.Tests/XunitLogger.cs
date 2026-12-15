@@ -3,23 +3,17 @@ using Xunit.Abstractions;
 
 namespace Authnomaly.Tests;
 
-// Routes ILogger output straight into the test's own _output, interleaved with everything else the
-// test writes there. Built directly (no host/DI involved) since production code is constructed
-// manually in these tests, not resolved from a container.
 public class XunitLogger : ILogger
 {
     private readonly ITestOutputHelper _output;
     private readonly string _categoryName;
-
     public XunitLogger(ITestOutputHelper output, string categoryName)
     {
         _output = output;
         _categoryName = categoryName;
     }
-
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
     public bool IsEnabled(LogLevel logLevel) => true;
-
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
@@ -30,7 +24,6 @@ public class XunitLogger : ILogger
         }
         catch (InvalidOperationException)
         {
-            // the test already finished (e.g. a log call from a background task after completion) - nothing to write to
         }
     }
 }

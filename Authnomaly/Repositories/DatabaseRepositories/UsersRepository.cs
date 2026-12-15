@@ -1,5 +1,4 @@
-﻿using System.Data;
-using Authnomaly.Domain;
+﻿using Authnomaly.Domain;
 using Authnomaly.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;

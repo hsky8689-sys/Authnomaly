@@ -18,17 +18,13 @@ public class TokenBlacklistRepositoryTests : IDisposable
     private string Endpoint = $"{redisHost}:{redisPort}";
     private const string Prefix = "authnomalytest:";
     private readonly ConcurrentBag<RedisCache> _caches = new();
-
-    // Each call = a separate cache with its own Redis connection, like a separate app instance
     private RedisCache NewCache()
     {
         var cache = new RedisCache(Options.Create(new RedisCacheOptions { Configuration = Endpoint, InstanceName = Prefix }));
         _caches.Add(cache);
         return cache;
     }
-
     private ITokenBlacklistStore NewRepo() => new TokenBlacklistRepository(NewCache());
-
     private async Task CleanupAsync()
     {
         using var mux = await ConnectionMultiplexer.ConnectAsync(Endpoint);
@@ -39,12 +35,7 @@ public class TokenBlacklistRepositoryTests : IDisposable
             if (keys.Length > 0) await db.KeyDeleteAsync(keys);
         }
     }
-
     private static string NewJti() => Guid.NewGuid().ToString();
-
-    // ---------- blacklist: obvious cases ----------
-
-    // ttl is passed as 60, i.e. 60 seconds
     [Theory]
     [InlineData(BlacklistLevel.Expired)]
     [InlineData(BlacklistLevel.AdminEnforced)]
@@ -59,9 +50,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             Assert.True(await repo.AddToBlacklist(jti, 60, reason));
             Assert.Equal(reason, await repo.IsBlacklisted(jti));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task IsBlacklisted_UnknownJti_ReturnsNotBlacklisted()
     {
@@ -69,9 +62,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
         {
             Assert.Equal(BlacklistLevel.NotBlacklisted, await NewRepo().IsBlacklisted(NewJti()));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task AddToBlacklist_NotBlacklistedReason_ReturnsFalseAndStoresNothing()
     {
@@ -82,9 +77,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             Assert.False(await repo.AddToBlacklist(jti, 60, BlacklistLevel.NotBlacklisted));
             Assert.Equal(BlacklistLevel.NotBlacklisted, await repo.IsBlacklisted(jti));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task IsBlacklisted_OnlyTheBlacklistedJtiIsAffected()
     {
@@ -97,9 +94,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             Assert.Equal(BlacklistLevel.Logout, await repo.IsBlacklisted(bad));
             Assert.Equal(BlacklistLevel.NotBlacklisted, await repo.IsBlacklisted(good));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task IsBlacklisted_ValueThatIsNotALevel_ReturnsNotBlacklisted()
     {
@@ -109,11 +108,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await NewCache().SetStringAsync($"blacklist:{jti}", "not-a-level");
             Assert.Equal(BlacklistLevel.NotBlacklisted, await NewRepo().IsBlacklisted(jti));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
-    // ---------- blacklist: expiration ----------
-
     [Fact]
     public async Task AddToBlacklist_EntryDisappearsAfterItsTtl()
     {
@@ -126,9 +125,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await Task.Delay(TimeSpan.FromSeconds(3.5));
             Assert.Equal(BlacklistLevel.NotBlacklisted, await repo.IsBlacklisted(jti));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task AddToBlacklist_LongTtl_StillBlacklistedAfterAShortWait()
     {
@@ -140,9 +141,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await Task.Delay(TimeSpan.FromSeconds(1.5));
             Assert.Equal(BlacklistLevel.AdminEnforced, await repo.IsBlacklisted(jti));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task AddToBlacklist_SameJtiAgain_OverwritesTheReason()
     {
@@ -154,11 +157,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             Assert.True(await repo.AddToBlacklist(jti, 60, BlacklistLevel.AnomalyDetected));
             Assert.Equal(BlacklistLevel.AnomalyDetected, await repo.IsBlacklisted(jti));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
-    // ---------- refresh-token families: obvious cases ----------
-
     [Fact]
     public async Task SetCurrentFamilyJti_ThenGet_ReturnsTheJti()
     {
@@ -170,9 +173,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await repo.SetCurrentFamilyJti(family, jti, TimeSpan.FromMinutes(1));
             Assert.Equal(jti, await repo.GetCurrentFamilyJti(family));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task GetCurrentFamilyJti_UnknownFamily_ReturnsNull()
     {
@@ -180,9 +185,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
         {
             Assert.Null(await NewRepo().GetCurrentFamilyJti(Guid.NewGuid()));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task SetCurrentFamilyJti_Rotation_LatestJtiWins()
     {
@@ -195,9 +202,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await repo.SetCurrentFamilyJti(family, second, TimeSpan.FromMinutes(1));
             Assert.Equal(second, await repo.GetCurrentFamilyJti(family));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task SetCurrentFamilyJti_FamiliesDoNotInterfere()
     {
@@ -210,11 +219,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             Assert.Equal(ja, await repo.GetCurrentFamilyJti(fa));
             Assert.Equal(jb, await repo.GetCurrentFamilyJti(fb));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
-    // ---------- refresh-token families: expiration ----------
-
     [Fact]
     public async Task SetCurrentFamilyJti_EntryDisappearsAfterItsTtl()
     {
@@ -227,11 +236,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await Task.Delay(TimeSpan.FromSeconds(3.5));
             Assert.Null(await repo.GetCurrentFamilyJti(family));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
-    // ---------- refresh-token families: revocation ----------
-
     [Fact]
     public async Task RevokeFamily_RemovesTheCurrentJti()
     {
@@ -243,9 +252,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await repo.RevokeFamily(family);
             Assert.Null(await repo.GetCurrentFamilyJti(family));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task RevokeFamily_UnknownFamily_DoesNotThrow()
     {
@@ -253,9 +264,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
         {
             await NewRepo().RevokeFamily(Guid.NewGuid());
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task RevokeFamily_OnlyAffectsThatFamily()
     {
@@ -268,9 +281,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await repo.RevokeFamily(revoked);
             Assert.Equal(keptJti, await repo.GetCurrentFamilyJti(kept));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task IsFamilyRevoked_ActiveFamily_ReturnsFalse()
     {
@@ -281,9 +296,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await repo.SetCurrentFamilyJti(family, NewJti(), TimeSpan.FromMinutes(1));
             Assert.False(await repo.IsFamilyRevoked(family));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task IsFamilyRevoked_AfterRevokeFamily_ReturnsTrue()
     {
@@ -295,11 +312,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await repo.RevokeFamily(family);
             Assert.True(await repo.IsFamilyRevoked(family));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
-    // ---------- last location ----------
-
     [Fact]
     public async Task GetLastLocation_NothingSaved_ReturnsNullCoordinates()
     {
@@ -309,9 +326,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             Assert.Null(result.latitude);
             Assert.Null(result.longitude);
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task GetLastLocation_SavedValue_IsParsedBack()
     {
@@ -324,15 +343,16 @@ public class TokenBlacklistRepositoryTests : IDisposable
                 26.1025.ToString(CultureInfo.InvariantCulture),
                 when.ToString("O", CultureInfo.InvariantCulture));
             await NewCache().SetStringAsync($"last:refresh:{user}", saved);
-
             var result = await NewRepo().GetLastLocation("refresh", user);
             Assert.Equal(44.4268, result.latitude);
             Assert.Equal(26.1025, result.longitude);
             Assert.Equal(when, result.timestamp);
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Fact]
     public async Task GetLastLocation_ExpiredValue_ReturnsNullCoordinates()
     {
@@ -346,11 +366,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await Task.Delay(TimeSpan.FromSeconds(3.5));
             Assert.Null((await NewRepo().GetLastLocation("refresh", user)).latitude);
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
-    // ---------- concurrency: N tasks, each with its own cache/connection (like N app instances) ----------
-
     [Theory]
     [InlineData(20)]
     public async Task ConcurrentAddToBlacklist_DistinctJtis_AllEndUpBlacklisted(int tasks)
@@ -363,9 +383,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             var checker = NewRepo();
             foreach (var jti in jtis) Assert.Equal(BlacklistLevel.Logout, await checker.IsBlacklisted(jti));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Theory]
     [InlineData(20)]
     public async Task ConcurrentAddToBlacklist_SameJti_EndsWithOneOfTheReasons(int tasks)
@@ -378,9 +400,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
                 Task.Run(() => NewRepo().AddToBlacklist(jti, 60, reasons[i % reasons.Length]))));
             Assert.Contains(await NewRepo().IsBlacklisted(jti), reasons);
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Theory]
     [InlineData(20)]
     public async Task ConcurrentSetCurrentFamilyJti_SameFamily_EndsWithOneOfTheValues(int tasks)
@@ -392,9 +416,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await Task.WhenAll(jtis.Select(j => Task.Run(() => NewRepo().SetCurrentFamilyJti(family, j, TimeSpan.FromMinutes(1)))));
             Assert.Contains(await NewRepo().GetCurrentFamilyJti(family), jtis);
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     [Theory]
     [InlineData(20)]
     public async Task ConcurrentRevokeFamily_SameFamily_NoErrorsAndFamilyIsGone(int tasks)
@@ -406,11 +432,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             await Task.WhenAll(Enumerable.Range(0, tasks).Select(_ => Task.Run(() => NewRepo().RevokeFamily(family))));
             Assert.Null(await NewRepo().GetCurrentFamilyJti(family));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
-    // A refresh (Set) racing a revoke: whichever lands last wins, but the store must stay consistent
-    // (either the new jti is there, or nothing is) and nothing may throw.
     [Theory]
     [InlineData(20)]
     public async Task ConcurrentSetAndRevoke_SameFamily_EndsConsistent(int tasks)
@@ -427,9 +453,11 @@ public class TokenBlacklistRepositoryTests : IDisposable
             var current = await NewRepo().GetCurrentFamilyJti(family);
             Assert.True(current is null || jtis.Contains(current));
         }
-        finally { await CleanupAsync(); }
+        finally
+        {
+            await CleanupAsync();
+        }
     }
-
     public void Dispose()
     {
         foreach (var cache in _caches) cache.Dispose();

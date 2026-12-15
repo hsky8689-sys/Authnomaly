@@ -1,5 +1,4 @@
-﻿using System.Collections.Immutable;
-using Authnomaly.Domain;
+﻿using Authnomaly.Domain;
 using Authnomaly.Repositories.Interfaces;
 using Yarp.ReverseProxy.Configuration;
 
@@ -14,17 +13,17 @@ public class ReverseProxyRepository : IReverseProxyRepository
         _context = context;
     }
 
-    public Task<RegisteredClientApplication> FindById(long id)
+    public Task<RegisteredClientApplication> FindById(Guid id)
     {
         throw new NotImplementedException();
     }
 
-    public Task<bool> Delete(long id)
+    public Task<bool> Delete(Guid id)
     {
         throw new NotImplementedException();
     }
 
-    public Task<long> Add(RegisteredClientApplication entity)
+    public Task<Guid> Add(RegisteredClientApplication entity)
     {
         throw new NotImplementedException();
     }

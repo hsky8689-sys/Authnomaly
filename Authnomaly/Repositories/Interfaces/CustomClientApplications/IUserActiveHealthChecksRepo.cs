@@ -2,7 +2,7 @@
 
 namespace Authnomaly.Repositories.Interfaces;
 
-public interface IUserActiveHealthChecksRepo : IRepo<ClusterCustomActiveHealthCheck,string>
+public interface IUserActiveHealthChecksRepo : IRepo<ClusterCustomActiveHealthCheck,Guid>
 {
     
 }

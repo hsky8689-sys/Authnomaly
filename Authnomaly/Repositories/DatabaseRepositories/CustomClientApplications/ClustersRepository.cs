@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using Authnomaly.Domain;
+using Authnomaly.Utils;
 using Authnomaly.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -13,30 +14,30 @@ public class ClustersRepository : IClustersRepo
     {
         _context = context;
     }
-    public async Task<CustomClusterConfig> FindById(string id)
+    public async Task<CustomClusterConfig> FindById(Guid id)
     {
         var found = await _context.CustomClusterConfigs.FindAsync(id);
-        return found ?? new CustomClusterConfig("not found");
+        return found ?? new CustomClusterConfig(Guid.Empty);
     }
 
-    public async Task<bool> Delete(string id)
+    public async Task<bool> Delete(Guid id)
     {
         return await _context.CustomClusterConfigs
             .Where(cf => cf.Id.Equals(id))
             .ExecuteDeleteAsync() == 1;
     }
-    public async Task<string> Add(CustomClusterConfig entity)
+    public async Task<Guid> Add(CustomClusterConfig entity)
     {
         try
         {
-            string activeHealthCheckId = entity.ActiveHealthCheck!=null ? entity.ActiveHealthCheck.Id : "default_id";
-            string passiveHealthCheckId = entity.PassiveHealthCheck!=null ? entity.PassiveHealthCheck.Id : "default_id";
-            string customHttpClientConfigId = entity.CustomHttpClientConfig!=null ? entity.CustomHttpClientConfig.Id : "default_id";
-            string customHttpRequestConfigId = entity.CustomHttpRequestConfig!=null ? entity.CustomHttpRequestConfig.Id : "default_id";
-            string customSessionAffinityId = entity.CustomSessionAffinity != null ? entity.CustomSessionAffinity.Id : "default_id";
+            Guid activeHealthCheckId = entity.ActiveHealthCheck!=null ? entity.ActiveHealthCheck.Id : EntityIds.DefaultActiveHealthCheck;
+            Guid passiveHealthCheckId = entity.PassiveHealthCheck!=null ? entity.PassiveHealthCheck.Id : EntityIds.DefaultPassiveHealthCheck;
+            Guid customHttpClientConfigId = entity.CustomHttpClientConfig!=null ? entity.CustomHttpClientConfig.Id : EntityIds.DefaultHttpClientConfig;
+            Guid customHttpRequestConfigId = entity.CustomHttpRequestConfig!=null ? entity.CustomHttpRequestConfig.Id : EntityIds.DefaultHttpRequestConfig;
+            Guid customSessionAffinityId = entity.CustomSessionAffinity != null ? entity.CustomSessionAffinity.Id : EntityIds.DefaultSessionAffinity;
             //de schimbat valorile
-            string? res =  await _context.Database
-                .SqlQuery<string>(
+            Guid res =  await _context.Database
+                .SqlQuery<Guid>(
                     $@"
                     SELECT add_custom_cluster_configuration({entity.Id},
                                                    {entity.LoadBalancingPolicy},
@@ -49,16 +50,16 @@ public class ClustersRepository : IClustersRepo
                                                    {entity.Metadata}) 
                     AS ""Value""")
                 .SingleOrDefaultAsync();
-            return res ?? "not found";
+            return res;
         }
         catch (PostgresException e)
         {
             _context.Entry(entity).State = EntityState.Detached;
             return e.SqlState switch
             {
-                PostgresErrorCodes.UniqueViolation => "unique key violated",
-                PostgresErrorCodes.ForeignKeyViolation => "bad value to foreign key",
-                _ => e.SqlState
+                PostgresErrorCodes.UniqueViolation => Guid.Empty,
+                PostgresErrorCodes.ForeignKeyViolation => Guid.Empty,
+                _ => Guid.Empty
             };
         }
     }

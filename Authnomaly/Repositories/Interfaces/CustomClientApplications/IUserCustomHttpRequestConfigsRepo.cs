@@ -2,7 +2,7 @@
 
 namespace Authnomaly.Repositories.Interfaces;
 
-public interface IUserCustomHttpRequestConfigsRepo : IRepo<ClusterCustomHttpRequestConfig,string>
+public interface IUserCustomHttpRequestConfigsRepo : IRepo<ClusterCustomHttpRequestConfig,Guid>
 {
     
 }

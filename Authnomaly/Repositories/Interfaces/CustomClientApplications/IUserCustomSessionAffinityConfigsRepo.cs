@@ -2,7 +2,7 @@
 
 namespace Authnomaly.Repositories.Interfaces;
 
-public interface IUserCustomSessionAffinityConfigsRepo : IRepo<ClusterCustomSessionAffinity,string>
+public interface IUserCustomSessionAffinityConfigsRepo : IRepo<ClusterCustomSessionAffinity,Guid>
 {
     
 }

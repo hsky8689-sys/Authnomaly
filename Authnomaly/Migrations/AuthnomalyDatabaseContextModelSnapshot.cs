@@ -45,8 +45,9 @@ namespace Authnomaly.Migrations
 
             modelBuilder.Entity("Authnomaly.Domain.ClusterCustomActiveHealthCheck", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("text");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
 
                     b.Property<bool?>("Enabled")
                         .HasColumnType("boolean");
@@ -83,9 +84,8 @@ namespace Authnomaly.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("ClusterId")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<Guid>("ClusterId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("DestinationId")
                         .IsRequired()
@@ -110,8 +110,9 @@ namespace Authnomaly.Migrations
 
             modelBuilder.Entity("Authnomaly.Domain.ClusterCustomHttpClientConfig", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("text");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
 
                     b.Property<bool?>("AcceptAnyServerCertificate")
                         .HasColumnType("boolean");
@@ -147,8 +148,9 @@ namespace Authnomaly.Migrations
 
             modelBuilder.Entity("Authnomaly.Domain.ClusterCustomHttpRequestConfig", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("text");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
 
                     b.Property<TimeSpan?>("ActivityTimeout")
                         .HasColumnType("interval");
@@ -166,8 +168,9 @@ namespace Authnomaly.Migrations
 
             modelBuilder.Entity("Authnomaly.Domain.ClusterCustomPassiveHealthCheck", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("text");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
 
                     b.Property<bool?>("Enabled")
                         .HasColumnType("boolean");
@@ -185,8 +188,9 @@ namespace Authnomaly.Migrations
 
             modelBuilder.Entity("Authnomaly.Domain.ClusterCustomSessionAffinity", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("text");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
 
                     b.Property<string>("AffinityKeyName")
                         .IsRequired()
@@ -232,23 +236,24 @@ namespace Authnomaly.Migrations
 
             modelBuilder.Entity("Authnomaly.Domain.CustomClusterConfig", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("text");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
 
-                    b.Property<string>("ActiveHealthCheckId")
-                        .HasColumnType("text");
+                    b.Property<Guid?>("ActiveHealthCheckId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("AvailableDestinationsPolicy")
                         .HasColumnType("text");
 
-                    b.Property<string>("CustomHttpClientConfigId")
-                        .HasColumnType("text");
+                    b.Property<Guid?>("CustomHttpClientConfigId")
+                        .HasColumnType("uuid");
 
-                    b.Property<string>("CustomHttpRequestConfigId")
-                        .HasColumnType("text");
+                    b.Property<Guid?>("CustomHttpRequestConfigId")
+                        .HasColumnType("uuid");
 
-                    b.Property<string>("CustomSessionAffinityId")
-                        .HasColumnType("text");
+                    b.Property<Guid?>("CustomSessionAffinityId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("LoadBalancingPolicy")
                         .HasColumnType("text");
@@ -256,8 +261,8 @@ namespace Authnomaly.Migrations
                     b.Property<Dictionary<string, string>>("Metadata")
                         .HasColumnType("hstore");
 
-                    b.Property<string>("PassiveHealthCheckId")
-                        .HasColumnType("text");
+                    b.Property<Guid?>("PassiveHealthCheckId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -276,8 +281,9 @@ namespace Authnomaly.Migrations
 
             modelBuilder.Entity("Authnomaly.Domain.CustomCorsPolicy", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("text");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
 
                     b.Property<bool>("AllowCredentials")
                         .HasColumnType("boolean");
@@ -285,19 +291,19 @@ namespace Authnomaly.Migrations
                     b.Property<bool>("AllowWildcardSubdomains")
                         .HasColumnType("boolean");
 
-                    b.PrimitiveCollection<ISet<string>>("ExposedHeaders")
+                    b.Property<string[]>("ExposedHeaders")
                         .IsRequired()
                         .HasColumnType("text[]");
 
-                    b.PrimitiveCollection<ISet<string>>("Headers")
+                    b.Property<string[]>("Headers")
                         .IsRequired()
                         .HasColumnType("text[]");
 
-                    b.PrimitiveCollection<ISet<string>>("Methods")
+                    b.Property<string[]>("Methods")
                         .IsRequired()
                         .HasColumnType("text[]");
 
-                    b.PrimitiveCollection<ISet<string>>("Origins")
+                    b.Property<string[]>("Origins")
                         .IsRequired()
                         .HasColumnType("text[]");
 
@@ -311,15 +317,15 @@ namespace Authnomaly.Migrations
 
             modelBuilder.Entity("Authnomaly.Domain.CustomRouteConfig", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("text");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
 
-                    b.Property<string>("ClusterId")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<Guid>("ClusterId")
+                        .HasColumnType("uuid");
 
-                    b.Property<string>("CorsPolicyId")
-                        .HasColumnType("text");
+                    b.Property<Guid?>("CorsPolicyId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Match")
                         .IsRequired()
@@ -337,11 +343,11 @@ namespace Authnomaly.Migrations
                     b.Property<TimeSpan?>("Timeout")
                         .HasColumnType("interval");
 
-                    b.Property<string>("TimeoutPolicyId")
-                        .HasColumnType("text");
+                    b.Property<Guid?>("TimeoutPolicyId")
+                        .HasColumnType("uuid");
 
-                    b.Property<string>("TransformsConfigId")
-                        .HasColumnType("text");
+                    b.Property<Guid?>("TransformsConfigId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -372,9 +378,8 @@ namespace Authnomaly.Migrations
                         .IsRequired()
                         .HasColumnType("hstore");
 
-                    b.Property<string>("TransformsConfigId")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<Guid>("TransformsConfigId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -386,8 +391,9 @@ namespace Authnomaly.Migrations
 
             modelBuilder.Entity("Authnomaly.Domain.CustomTimeoutPolicy", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("text");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
 
                     b.Property<int?>("ResponseCode")
                         .HasColumnType("integer");
@@ -405,8 +411,9 @@ namespace Authnomaly.Migrations
 
             modelBuilder.Entity("Authnomaly.Domain.CustomTransformsConfig", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("text");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -510,16 +517,15 @@ namespace Authnomaly.Migrations
 
             modelBuilder.Entity("Authnomaly.Domain.RegisteredClientApplication", b =>
                 {
-                    b.Property<string>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("text");
+                        .HasColumnType("uuid");
 
                     b.Property<long>("OwnerId")
                         .HasColumnType("bigint");
 
-                    b.Property<string>("RouteConfigId")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<Guid>("RouteConfigId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 

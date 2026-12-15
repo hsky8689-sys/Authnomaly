@@ -6,7 +6,6 @@ using Xunit;
 
 namespace Authnomaly.Tests;
 
-// All classes that touch authnomalytest share this collection so they never run in parallel with each other
 [CollectionDefinition("Database")]
 public class DatabaseCollection { }
 
@@ -22,7 +21,6 @@ public sealed class TestScope : IDisposable
     public void Dispose() => _scope.Dispose();
 }
 
-// Same registration the app uses (Scoped DbContext), pointed at the test database
 public sealed class TestDb : IDisposable
 {
     private static readonly object MigrateLock = new();
@@ -47,7 +45,6 @@ public sealed class TestDb : IDisposable
         _multiplexer=redis;
         services.AddStackExchangeRedisCache(options =>
             options.ConnectionMultiplexerFactory = () => Task.FromResult<IConnectionMultiplexer>(redis));
-        // keep the test schema in sync with the migrations (the app only migrates the dev database on startup)
         lock (MigrateLock)
         {
             if (_migrated) return;
@@ -56,7 +53,6 @@ public sealed class TestDb : IDisposable
             _migrated = true;
         }
     }
-
     public IConnectionMultiplexer Multiplexer => _multiplexer;
     public IDatabase NewRedis() => _multiplexer.GetDatabase();
     public TestScope NewScope() => new(_provider.CreateScope());

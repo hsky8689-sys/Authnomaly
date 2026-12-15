@@ -2,7 +2,7 @@
 
 namespace Authnomaly.Repositories.Interfaces;
 
-public interface IUsersCustomCorsPoliciesRepo : IRepo<CustomCorsPolicy,string>
+public interface IUsersCustomCorsPoliciesRepo : IRepo<CustomCorsPolicy,Guid>
 {
     
 }

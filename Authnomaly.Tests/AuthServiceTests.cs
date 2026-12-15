@@ -84,9 +84,7 @@ public class AuthServiceTests
             var salt = encrypted.Salt;
             var hashed = encrypted.Hash;
             var userCredentials = new AuthCredentials(id,Convert.ToBase64String(hashed),currentUser,salt);
-
             _usersMock.Setup(x => x.FindById(id)).ReturnsAsync(currentUser);
-
             _credentialsMock.Setup(x => x.FindByUserId(id)).ReturnsAsync((long id)=>
             {
                 Thread.Sleep(TimeSpan.FromMilliseconds(1));
@@ -97,7 +95,6 @@ public class AuthServiceTests
             _credentialsMock.Setup(x => x.ChangePassword(id,It.IsAny<string>(),It.IsAny<byte[]>(),It.IsAny<string>(),It.IsAny<byte[]>())).ReturnsAsync((long _id,
                 string _newPassword,byte[] salt,string oldPassword,byte[] oldSalt) =>
             {
-                
                 userCredentials.PasswordHash = _newPassword;
                 return true;
             });
@@ -166,14 +163,12 @@ public class AuthServiceTests
             Assert.False(result.authenticated);
             Assert.Equal("User with given username already exists",result.message);
         }
-        //able to add new users to the app
         for (int i = _knownUsers + 1; i <= 2 * _knownUsers; i++)
         {
             var result = await _service.Authenticate($"user{i}", $"pass{i}", $"gmail@user{i}.com"); 
             Assert.True(result.authenticated);
             Assert.Equal("Your account has been succesfully created",result.message);
         }
-        //credentials saved for new users
         for (int i = 1; i <= 2 * _knownUsers; i++)
         {
             var credentials = await _credentialsMock.Object.FindByUserId(i);
@@ -272,7 +267,6 @@ public class AuthServiceTests
             var setup = await singleContextMockService.Authenticate(username, oldPassword, email);
             Assert.True(setup.authenticated);
             userId = (await new UsersRepository(context.Context).FindByUsername(username)).Id;
-
             int failsCounter = 0;
             var taskList = fromSameContext
                 ? Enumerable.Range(0, threads).Select(_ => singleContextMockService.ChangePassword(userId, newPassword))
@@ -283,7 +277,6 @@ public class AuthServiceTests
                 _output.WriteLine(succeeded + "\n");
                 failsCounter += succeeded == false ? 1 : 0;
             }
-
             Assert.Equal(threads - 1, failsCounter);
         }
         finally
@@ -291,7 +284,6 @@ public class AuthServiceTests
             await context.Context.Users.Where(u => u.Id == userId).ExecuteDeleteAsync();
         }
     }
-
     [Theory]
     [InlineData(20, false)]
     public async Task ConcurrentUsernameChangeWithSameOldUsernameTests(int threads, bool fromSameContext)
@@ -308,7 +300,6 @@ public class AuthServiceTests
             var setup = await singleContextMockService.Authenticate(oldUsername, password, email);
             Assert.True(setup.authenticated);
             userId = (await new UsersRepository(context.Context).FindByUsername(oldUsername)).Id;
-
             int failsCounter = 0;
             var taskList = fromSameContext
                 ? Enumerable.Range(0, threads).Select(_ =>
@@ -320,7 +311,6 @@ public class AuthServiceTests
                 _output.WriteLine(succeeded + "\n");
                 failsCounter += succeeded == false ? 1 : 0;
             }
-
             Assert.Equal(threads - 1, failsCounter);
         }
         finally

@@ -1,5 +1,6 @@
 ﻿using Authnomaly.Domain;
 using Authnomaly.Repositories.Interfaces;
+using Authnomaly.Utils;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -13,24 +14,25 @@ public class CustomTimeoutPoliciesRepository : IUsersCustomTimeoutPoliciesRepo
     {
         _context = context;
     }
-    public async Task<CustomTimeoutPolicy> FindById(string id)
+    public async Task<CustomTimeoutPolicy> FindById(Guid id)
     {
-        Dictionary<string, string> keyValues = new (){ ["Id"] = id };
-        var res = await _context.CustomTimeoutPolicies.FindAsync(keyValues);
-        return res ?? new CustomTimeoutPolicy("not found");
+        var res = await _context.CustomTimeoutPolicies.FindAsync(id);
+        return res ?? new CustomTimeoutPolicy(Guid.Empty);
     }
 
-    public async Task<bool> Delete(string id)
+    public async Task<bool> Delete(Guid id)
     {
+        if (EntityIds.IsDefault(id))
+            return false;
         var res = await _context.CustomTimeoutPolicies.Where(p=>p.Id.Equals(id)).ExecuteDeleteAsync();
         return res == 1;
     }
-    public async Task<string> Add(CustomTimeoutPolicy entity)
+    public async Task<Guid> Add(CustomTimeoutPolicy entity)
     {
         try
         {
-            string? res =  await _context.Database
-                .SqlQuery<string>(
+            Guid res =  await _context.Database
+                .SqlQuery<Guid>(
                     $@"
                     SELECT add_custom_timeout_policy({entity.Id},
                                                      {entity.Timeout},
@@ -38,16 +40,16 @@ public class CustomTimeoutPoliciesRepository : IUsersCustomTimeoutPoliciesRepo
                                                      {entity.TimeoutMessage}) 
                     AS ""Value"" ")
                 .SingleOrDefaultAsync();
-            return res ?? "not found";
+            return res;
         }
         catch (PostgresException e)
         {
             _context.Entry(entity).State = EntityState.Detached;
             return e.SqlState switch
             {
-                PostgresErrorCodes.UniqueViolation => "unique key violated",
-                PostgresErrorCodes.ForeignKeyViolation => "bad value to foreign key",
-                _ => e.SqlState
+                PostgresErrorCodes.UniqueViolation => Guid.Empty,
+                PostgresErrorCodes.ForeignKeyViolation => Guid.Empty,
+                _ => Guid.Empty
             };
         }
     }

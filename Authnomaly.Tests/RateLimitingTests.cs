@@ -17,8 +17,6 @@ public class RateLimitingTests : IDisposable
     private ITestOutputHelper _output;
     private TestDb _db;
     private int _inMemoryDbRateLimit = Int32.Parse(Environment.GetEnvironmentVariable("DEFAULT_SLIDING_WINDOW_LIMIT")!);
-    //private static readonly string host = Environment.GetEnvironmentVariable("BACKEND_HOST") ?? throw new ArgumentException("NO BACKEND HOST SET");
-    //private static readonly int port = Int32.Parse(Environment.GetEnvironmentVariable("BACKEND_PORT") ?? throw new ArgumentException("NO BACKEND PORT SET"));
     public RateLimitingTests(ITestOutputHelper output)
     {
         _output = output;

@@ -1,5 +1,6 @@
 ﻿using Authnomaly.Domain;
 using Authnomaly.Repositories.Interfaces;
+using Authnomaly.Utils;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -13,24 +14,25 @@ public class CustomSessionAffinityConfigsRepository : IUserCustomSessionAffinity
     {
         _context = context;
     }
-    public async Task<ClusterCustomSessionAffinity> FindById(string id)
+    public async Task<ClusterCustomSessionAffinity> FindById(Guid id)
     {
-        Dictionary<string, string> keyValues = new (){ ["Id"] = id };
-        var res = await _context.ClusterCustomSessionAffinities.FindAsync(keyValues);
-        return res ?? new ClusterCustomSessionAffinity("not found");
+        var res = await _context.ClusterCustomSessionAffinities.FindAsync(id);
+        return res ?? new ClusterCustomSessionAffinity(Guid.Empty);
     }
 
-    public async Task<bool> Delete(string id)
+    public async Task<bool> Delete(Guid id)
     {
+        if (EntityIds.IsDefault(id))
+            return false;
         var res = await _context.ClusterCustomSessionAffinities.Where(p=>p.Id.Equals(id)).ExecuteDeleteAsync();
         return res == 1;
     }
-    public async Task<string> Add(ClusterCustomSessionAffinity entity)
+    public async Task<Guid> Add(ClusterCustomSessionAffinity entity)
     {
         try
         {
-            string? res =  await _context.Database
-                .SqlQuery<string>(
+            Guid res =  await _context.Database
+                .SqlQuery<Guid>(
                     $@"
                     SELECT add_cluster_custom_session_affinity({entity.Id},
                                                                {entity.Enabled},
@@ -47,16 +49,16 @@ public class CustomSessionAffinityConfigsRepository : IUserCustomSessionAffinity
                                                                {entity.CookieIsEssential}) 
                     AS ""Value"" ")
                 .SingleOrDefaultAsync();
-            return res ?? "not found";
+            return res;
         }
         catch (PostgresException e)
         {
             _context.Entry(entity).State = EntityState.Detached;
             return e.SqlState switch
             {
-                PostgresErrorCodes.UniqueViolation => "unique key violated",
-                PostgresErrorCodes.ForeignKeyViolation => "bad value to foreign key",
-                _ => e.SqlState
+                PostgresErrorCodes.UniqueViolation => Guid.Empty,
+                PostgresErrorCodes.ForeignKeyViolation => Guid.Empty,
+                _ => Guid.Empty
             };
         }
     }

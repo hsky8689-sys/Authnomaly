@@ -1,5 +1,6 @@
 ﻿using Authnomaly.Domain;
 using Authnomaly.Repositories.Interfaces;
+using Authnomaly.Utils;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -13,28 +14,31 @@ public class CustomHttpClientConfigsRepository : IUserCustomHttpClientConfigsRep
     {
         _context = context;
     }
-    public async Task<ClusterCustomHttpClientConfig> FindById(string id)
+    public async Task<ClusterCustomHttpClientConfig> FindById(Guid id)
     {
         var res = await _context.ClusterCustomHttpClientConfigs.FindAsync(id);
-        return res ?? new ClusterCustomHttpClientConfig("not found");
+        return res ?? new ClusterCustomHttpClientConfig(Guid.Empty);
     }
 
-    public async Task<bool> Delete(string id)
+    public async Task<bool> Delete(Guid id)
     {
+        if (EntityIds.IsDefault(id))
+            return false;
         var res = await _context.ClusterCustomHttpClientConfigs.Where(p=>p.Id.Equals(id)).ExecuteDeleteAsync();
         return res == 1;
     }
-    public async Task<string> Add(ClusterCustomHttpClientConfig entity)
+    public async Task<Guid> Add(ClusterCustomHttpClientConfig entity)
     {
         try
         {
-            string? res =  await _context.Database
-                .SqlQuery<string>(
+            Guid res =  await _context.Database
+                .SqlQuery<Guid>(
                     $@"
                     SELECT add_cluster_custom_http_client_config({entity.Id},
                                                                  {(int?)entity.SslProtocols},
                                                                  {entity.AcceptAnyServerCertificate},
                                                                  {entity.MaxConnectionsPerServer},
+                                                                 {entity.EnableMultipleHttp2Connections},
                                                                  {entity.RequestHeaderEncoding},
                                                                  {entity.ResponseHeaderEncoding},
                                                                  {entity.ProxyAddress?.ToString()},
@@ -42,16 +46,16 @@ public class CustomHttpClientConfigsRepository : IUserCustomHttpClientConfigsRep
                                                                  {entity.ProxyUseDefaultCredentials}) 
                     AS ""Value""")
                 .SingleOrDefaultAsync();
-            return res ?? "not found";
+            return res;
         }
         catch (PostgresException e)
         {
             _context.Entry(entity).State = EntityState.Detached;
             return e.SqlState switch
             {
-                PostgresErrorCodes.UniqueViolation => "unique key violated",
-                PostgresErrorCodes.ForeignKeyViolation => "bad value to foreign key",
-                _ => e.SqlState
+                PostgresErrorCodes.UniqueViolation => Guid.Empty,
+                PostgresErrorCodes.ForeignKeyViolation => Guid.Empty,
+                _ => Guid.Empty
             };
         }
     }

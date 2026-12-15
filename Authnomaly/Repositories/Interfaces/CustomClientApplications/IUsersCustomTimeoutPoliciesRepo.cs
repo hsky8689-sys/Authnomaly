@@ -2,7 +2,7 @@
 
 namespace Authnomaly.Repositories.Interfaces;
 
-public interface IUsersCustomTimeoutPoliciesRepo : IRepo<CustomTimeoutPolicy,string>
+public interface IUsersCustomTimeoutPoliciesRepo : IRepo<CustomTimeoutPolicy,Guid>
 {
     
 }

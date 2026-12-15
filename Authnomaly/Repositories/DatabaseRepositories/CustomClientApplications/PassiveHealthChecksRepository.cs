@@ -1,5 +1,6 @@
 ﻿using Authnomaly.Domain;
 using Authnomaly.Repositories.Interfaces;
+using Authnomaly.Utils;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -13,24 +14,25 @@ public class PassiveHealthChecksRepository : IUserPassiveHealthChecksRepo
     {
         _context = context;
     }
-    public async Task<ClusterCustomPassiveHealthCheck> FindById(string id)
+    public async Task<ClusterCustomPassiveHealthCheck> FindById(Guid id)
     {
-        Dictionary<string, string> keyValues = new (){ ["Id"] = id };
-        var res = await _context.ClusterCustomPassiveHealthChecks.FindAsync(keyValues);
-        return res ?? new ClusterCustomPassiveHealthCheck("not found");
+        var res = await _context.ClusterCustomPassiveHealthChecks.FindAsync(id);
+        return res ?? new ClusterCustomPassiveHealthCheck(Guid.Empty);
     }
 
-    public async Task<bool> Delete(string id)
+    public async Task<bool> Delete(Guid id)
     {
+        if (EntityIds.IsDefault(id))
+            return false;
         var res = await _context.ClusterCustomPassiveHealthChecks.Where(p=>p.Id.Equals(id)).ExecuteDeleteAsync();
         return res == 1;
     }
-    public async Task<string> Add(ClusterCustomPassiveHealthCheck entity)
+    public async Task<Guid> Add(ClusterCustomPassiveHealthCheck entity)
     {
         try
         {
-            string? res =  await _context.Database
-                .SqlQuery<string>(
+            Guid res =  await _context.Database
+                .SqlQuery<Guid>(
                     $@"
                     SELECT add_cluster_custom_passive_health_check({entity.Id},
                                                                    {entity.Enabled},
@@ -38,16 +40,16 @@ public class PassiveHealthChecksRepository : IUserPassiveHealthChecksRepo
                                                                    {entity.ReactivationPeriod}) 
                     AS ""Value"" ")
                 .SingleOrDefaultAsync();
-            return res ?? "not found";
+            return res;
         }
         catch (PostgresException e)
         {
             _context.Entry(entity).State = EntityState.Detached;
             return e.SqlState switch
             {
-                PostgresErrorCodes.UniqueViolation => "unique key violated",
-                PostgresErrorCodes.ForeignKeyViolation => "bad value to foreign key",
-                _ => e.SqlState
+                PostgresErrorCodes.UniqueViolation => Guid.Empty,
+                PostgresErrorCodes.ForeignKeyViolation => Guid.Empty,
+                _ => Guid.Empty
             };
         }
     }

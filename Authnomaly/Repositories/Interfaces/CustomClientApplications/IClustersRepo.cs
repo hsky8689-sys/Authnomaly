@@ -2,7 +2,7 @@
 
 namespace Authnomaly.Repositories.Interfaces;
 
-public interface IClustersRepo : IRepo<CustomClusterConfig,string>
+public interface IClustersRepo : IRepo<CustomClusterConfig,Guid>
 {
     Task<IReadOnlyList<CustomClusterConfig>> GetAll(); 
 }

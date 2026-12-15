@@ -2,6 +2,7 @@
 using Authnomaly.Domain;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Yarp.ReverseProxy.Configuration;
 
 namespace Authnomaly.Repositories;
@@ -79,12 +80,6 @@ public class AuthnomalyDatabaseContext : DbContext,IDataProtectionKeyContext
             .WithMany()
             .HasForeignKey("OwnerId")
             .IsRequired();
-        modelBuilder.Entity<RegisteredClientApplication>()
-            .Property(m => m.Id)
-            .HasConversion(
-                m=>m.ToString(),
-                m=>long.Parse(m)
-            ); // to do
         modelBuilder.Entity<EndpointLimitData>()
             .Property(u => u.Id)
             .ValueGeneratedOnAdd()
@@ -147,5 +142,21 @@ public class AuthnomalyDatabaseContext : DbContext,IDataProtectionKeyContext
             .HasOne(c => c.CustomHttpRequestConfig).WithMany().OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<CustomClusterConfig>()
             .HasOne(c => c.CustomSessionAffinity).WithMany().OnDelete(DeleteBehavior.Restrict);
+        // Npgsql can't read text[] straight into an ISet: the column stays text[], the entity gets a HashSet back;
+        // the comparer lets EF notice an item added to / removed from the set
+        var stringSetComparer = new ValueComparer<ISet<string>>(
+            (a, b) => a!.SetEquals(b!),
+            s => s.Aggregate(0, (hash, item) => hash ^ item.GetHashCode()),
+            s => new HashSet<string>(s));
+        foreach (string property in new[] { nameof(CustomCorsPolicy.Origins), nameof(CustomCorsPolicy.Methods),
+                     nameof(CustomCorsPolicy.Headers), nameof(CustomCorsPolicy.ExposedHeaders) })
+        {
+            modelBuilder.Entity<CustomCorsPolicy>()
+                .Property<ISet<string>>(property)
+                .HasConversion(
+                    set => set.ToArray(),
+                    array => new HashSet<string>(array),
+                    stringSetComparer);
+        }
     }
 }

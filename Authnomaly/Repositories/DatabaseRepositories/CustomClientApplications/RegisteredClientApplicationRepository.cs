@@ -14,39 +14,37 @@ public class RegisteredClientApplicationRepository : IRegisteredClientApplicatio
     private RegisteredClientApplication BadResponse()
     {
         User mockUser = new User(0,"","");
-        CustomRouteConfig mockConfig = new CustomRouteConfig("not found");
-        return new RegisteredClientApplication(0, mockConfig, mockUser);
+        CustomRouteConfig mockConfig = new CustomRouteConfig(Guid.Empty);
+        return new RegisteredClientApplication(mockConfig, mockUser);
     }
-    public async Task<RegisteredClientApplication> FindById(long id)
+    public async Task<RegisteredClientApplication> FindById(Guid id)
     {
-        RegisteredClientApplication? found = await _context.RegisteredClientApplications
-            .Where(rc => rc.Owner.Id == id)
-            .FirstOrDefaultAsync();
+        RegisteredClientApplication? found = await _context.RegisteredClientApplications.FindAsync(id);
         return found ?? BadResponse();
     }
-    public async Task<bool> Delete(long id)
+    public async Task<bool> Delete(Guid id)
     {
         return await _context.RegisteredClientApplications.Where(rc => rc.Id == id)
             .ExecuteDeleteAsync() == 1;
     }
-    public async Task<long> Add(RegisteredClientApplication entity)
+    public async Task<Guid> Add(RegisteredClientApplication entity)
     {
         try
         {
-            return await _context.Database
-                .SqlQuery<long>(
+            var res =  await _context.Database
+                .SqlQuery<Guid>(
                     $@"SELECT add_registered_client_application({entity.Id},{entity.RouteConfig.Id},{entity.Owner.Id}) AS ""Value""")
                 .SingleOrDefaultAsync();
+            return res;
         }
         catch (PostgresException e)
         {
             _context.Entry(entity).State = EntityState.Detached;
-            // all 0 for now: callers (AuthService) treat 0 as "not added"; error codes per case to be decided when testing
             return e.SqlState switch
             {
-                PostgresErrorCodes.UniqueViolation => 0,
-                PostgresErrorCodes.ForeignKeyViolation => 0,
-                _ => 0
+                PostgresErrorCodes.UniqueViolation => Guid.Empty,
+                PostgresErrorCodes.ForeignKeyViolation => Guid.Empty,
+                _ => Guid.Empty
             };
         }
     }

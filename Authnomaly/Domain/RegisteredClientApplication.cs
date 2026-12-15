@@ -7,7 +7,7 @@ using Yarp.ReverseProxy.Configuration;
 namespace Authnomaly.Domain;
 [Table("ClusterCustomSessionAffinityConfigurations")]
 [PrimaryKey("Id")]
-public class ClusterCustomSessionAffinity : Entity<string>
+public class ClusterCustomSessionAffinity : Entity<Guid>
 {
     private bool? _enabled;
     private string? _policy;
@@ -95,12 +95,11 @@ public class ClusterCustomSessionAffinity : Entity<string>
         set => _cookieIsEssential = value;
     }
 
-    public ClusterCustomSessionAffinity(string id) : base(id)
+    public ClusterCustomSessionAffinity(Guid id) : base(id)
     {
     }
 
-    public ClusterCustomSessionAffinity(string id,
-                                        bool? enabled,
+    public ClusterCustomSessionAffinity(bool? enabled,
                                         string? policy,
                                         string? failurePolicy,
                                         string affinityKeyName,
@@ -111,7 +110,7 @@ public class ClusterCustomSessionAffinity : Entity<string>
                                         SameSiteMode? cookieSameSiteMode,
                                         TimeSpan? cookieExpiration,
                                         TimeSpan? cookieMaxAge,
-                                        bool? cookieIsEssential) : base(id)
+                                        bool? cookieIsEssential) : base(Guid.CreateVersion7())
     {
         Enabled = enabled;
         Policy = policy;
@@ -129,7 +128,7 @@ public class ClusterCustomSessionAffinity : Entity<string>
 }
 [Table("ClusterCustomActiveHealthCheckConfigurations")]
 [PrimaryKey("Id")]
-public class ClusterCustomActiveHealthCheck : Entity<string>
+public class ClusterCustomActiveHealthCheck : Entity<Guid>
 {
     private bool? _enabled;
     private TimeSpan? _interval, _timeout;
@@ -172,17 +171,16 @@ public class ClusterCustomActiveHealthCheck : Entity<string>
         set => _query = value;
     }
 
-    public ClusterCustomActiveHealthCheck(string id) : base(id)
+    public ClusterCustomActiveHealthCheck(Guid id) : base(id)
     {
     }
 
-    public ClusterCustomActiveHealthCheck(string id,
-                                          bool? enabled,
+    public ClusterCustomActiveHealthCheck(bool? enabled,
                                           TimeSpan? interval,
                                           TimeSpan? timeout,
                                           string? policy,
                                           string? path,
-                                          string? query) : base(id)
+                                          string? query) : base(Guid.CreateVersion7())
     {
         Enabled = enabled;
         Interval = interval;
@@ -194,7 +192,7 @@ public class ClusterCustomActiveHealthCheck : Entity<string>
 }
 [Table("ClusterCustomPassiveHealthCheckConfigurations")]
 [PrimaryKey("Id")]
-public class ClusterCustomPassiveHealthCheck : Entity<string>
+public class ClusterCustomPassiveHealthCheck : Entity<Guid>
 {
     private bool? _enabled;
     private string? _policy;
@@ -218,14 +216,13 @@ public class ClusterCustomPassiveHealthCheck : Entity<string>
         set => _reactivationPeriod = value;
     }
 
-    public ClusterCustomPassiveHealthCheck(string id) : base(id)
+    public ClusterCustomPassiveHealthCheck(Guid id) : base(id)
     {
     }
 
-    public ClusterCustomPassiveHealthCheck(string id,
-                                           bool? enabled,
+    public ClusterCustomPassiveHealthCheck(bool? enabled,
                                            string? policy,
-                                           TimeSpan? reactivationPeriod) : base(id)
+                                           TimeSpan? reactivationPeriod) : base(Guid.CreateVersion7())
     {
         Enabled = enabled;
         Policy = policy;
@@ -234,7 +231,7 @@ public class ClusterCustomPassiveHealthCheck : Entity<string>
 }
 [Table("ClusterCustomHttpClientConfigurations")]
 [PrimaryKey("Id")]
-public class ClusterCustomHttpClientConfig : Entity<string>
+public class ClusterCustomHttpClientConfig : Entity<Guid>
 {
     private SslProtocols? _sslProtocols;
     private bool? _acceptAnyServerCertificate;
@@ -301,12 +298,11 @@ public class ClusterCustomHttpClientConfig : Entity<string>
         set => _proxyUseDefaultCredentials = value;
     }
 
-    public ClusterCustomHttpClientConfig(string id) : base(id)
+    public ClusterCustomHttpClientConfig(Guid id) : base(id)
     {
     }
 
-    public ClusterCustomHttpClientConfig(string id,
-                                        SslProtocols? sslProtocols,
+    public ClusterCustomHttpClientConfig(SslProtocols? sslProtocols,
                                         bool? acceptAnyServerCertificate,
                                         int? maxConnectionsPerServer,
                                         bool? enableMultipleHttp2Connections,
@@ -314,7 +310,7 @@ public class ClusterCustomHttpClientConfig : Entity<string>
                                         string? responseHeaderEncoding,
                                         Uri? proxyAddress,
                                         bool? proxyBypassOnLocal,
-                                        bool? proxyUseDefaultCredentials) : base(id)
+                                        bool? proxyUseDefaultCredentials) : base(Guid.CreateVersion7())
     {
         SslProtocols = sslProtocols;
         AcceptAnyServerCertificate = acceptAnyServerCertificate;
@@ -329,7 +325,7 @@ public class ClusterCustomHttpClientConfig : Entity<string>
 }
 [Table("ClusterCustomHttpRequestConfigurations")]
 [PrimaryKey("Id")]
-public class ClusterCustomHttpRequestConfig : Entity<string>
+public class ClusterCustomHttpRequestConfig : Entity<Guid>
 {
     private TimeSpan? _activityTimeout;
     private Version? _version;
@@ -354,14 +350,13 @@ public class ClusterCustomHttpRequestConfig : Entity<string>
         set => _httpVersionPolicy = value;
     }
 
-    public ClusterCustomHttpRequestConfig(string id) : base(id)
+    public ClusterCustomHttpRequestConfig(Guid id) : base(id)
     {
     }
 
-    public ClusterCustomHttpRequestConfig(string id,
-                                          TimeSpan? activityTimeout,
+    public ClusterCustomHttpRequestConfig(TimeSpan? activityTimeout,
                                           Version? version,
-                                          HttpVersionPolicy? httpVersionPolicy) : base(id)
+                                          HttpVersionPolicy? httpVersionPolicy) : base(Guid.CreateVersion7())
     {
         ActivityTimeout = activityTimeout;
         Version = version;
@@ -370,7 +365,7 @@ public class ClusterCustomHttpRequestConfig : Entity<string>
 }
 [Table("CustomCorsPolicies")]
 [PrimaryKey("Id")]
-public class CustomCorsPolicy : Entity<string>
+public class CustomCorsPolicy : Entity<Guid>
 {
     private ISet<string> _origins, _methods, _headers, _exposedHeaders;
     private bool _allowCredentials;
@@ -419,18 +414,17 @@ public class CustomCorsPolicy : Entity<string>
         set => _preflightMaxAge = value;
     }
 
-    public CustomCorsPolicy(string id) : base(id)
+    public CustomCorsPolicy(Guid id) : base(id)
     {
     }
 
-    public CustomCorsPolicy(string id,
-                            ISet<string> origins,
+    public CustomCorsPolicy(ISet<string> origins,
                             ISet<string> methods,
                             ISet<string> headers,
                             ISet<string> exposedHeaders,
                             bool allowCredentials,
                             bool allowWildcardSubdomains,
-                            TimeSpan? preflightMaxAge) : base(id)
+                            TimeSpan? preflightMaxAge) : base(Guid.CreateVersion7())
     {
         Origins = origins;
         Methods = methods;
@@ -443,7 +437,7 @@ public class CustomCorsPolicy : Entity<string>
 }
 [Table("CustomTimeoutPolicies")]
 [PrimaryKey("Id")]
-public class CustomTimeoutPolicy : Entity<string>
+public class CustomTimeoutPolicy : Entity<Guid>
 {
     private TimeSpan? _timeout;
     private HttpStatusCode? _responseCode;
@@ -464,11 +458,11 @@ public class CustomTimeoutPolicy : Entity<string>
         set => _timeoutMessage = value;
     }
 
-    public CustomTimeoutPolicy(string id) : base(id)
+    public CustomTimeoutPolicy(Guid id) : base(id)
     {
     }
 
-    public CustomTimeoutPolicy(string id, TimeSpan? timeout, HttpStatusCode? responseCode, string? timeoutMessage) : base(id)
+    public CustomTimeoutPolicy(TimeSpan? timeout, HttpStatusCode? responseCode, string? timeoutMessage) : base(Guid.CreateVersion7())
     {
         Timeout = timeout;
         ResponseCode = responseCode;
@@ -477,7 +471,7 @@ public class CustomTimeoutPolicy : Entity<string>
 }
 [Table("CustomClustersConfigurations")]
 [PrimaryKey("Id")]
-public class CustomClusterConfig : Entity<string>
+public class CustomClusterConfig : Entity<Guid>
 {
     private string? _loadBalancingPolicy;
     private ClusterCustomPassiveHealthCheck? _passiveHealthCheck;
@@ -545,19 +539,18 @@ public class CustomClusterConfig : Entity<string>
         set => _destinations = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    public CustomClusterConfig(string id) : base(id)
+    public CustomClusterConfig(Guid id) : base(id)
     {
     }
 
-    public CustomClusterConfig(string id,
-                               string? loadBalancingPolicy,
+    public CustomClusterConfig(string? loadBalancingPolicy,
                                ClusterCustomPassiveHealthCheck? passiveHealthCheck,
                                ClusterCustomActiveHealthCheck? activeHealthCheck,
                                ClusterCustomHttpClientConfig? customHttpClientConfig,
                                ClusterCustomHttpRequestConfig? customHttpRequestConfig,
                                ClusterCustomSessionAffinity? customSessionAffinity,
                                Dictionary<string, string>? metadata,
-                               string? availableDestinationsPolicy) : base(id)
+                               string? availableDestinationsPolicy) : base(Guid.CreateVersion7())
     {
         LoadBalancingPolicy = loadBalancingPolicy;
         PassiveHealthCheck = passiveHealthCheck;
@@ -632,7 +625,7 @@ public class ClusterCustomDestination : Entity<long>
 }
 [Table("CustomRoutesConfigurations")]
 [PrimaryKey("Id")]
-public class CustomRouteConfig : Entity<string>
+public class CustomRouteConfig : Entity<Guid>
 {
     private long? _maxRequestBodySize;
     private int? _order;
@@ -698,14 +691,13 @@ public class CustomRouteConfig : Entity<string>
         set => _timeout = value;
     }
 
-    public CustomRouteConfig(string id,
-                             long? maxRequestBodySize,
+    public CustomRouteConfig(long? maxRequestBodySize,
                              int? order,
                              RouteMatch match,
                              CustomClusterConfig cluster,
                              Dictionary<string, string>? metadata,
                              CustomTransformsConfig? transformsConfig,
-                             TimeSpan? timeout) : base(id)
+                             TimeSpan? timeout) : base(Guid.CreateVersion7())
     {
         MaxRequestBodySize = maxRequestBodySize;
         Order = order;
@@ -715,7 +707,7 @@ public class CustomRouteConfig : Entity<string>
         TransformsConfig = transformsConfig;
         Timeout = timeout;
     }
-    public CustomRouteConfig(string id) : base(id)
+    public CustomRouteConfig(Guid id) : base(id)
     {
 
     }
@@ -723,7 +715,7 @@ public class CustomRouteConfig : Entity<string>
 // an ordered list of transforms that several routes can point to
 [Table("CustomTransformsConfigurations")]
 [PrimaryKey("Id")]
-public class CustomTransformsConfig : Entity<string>
+public class CustomTransformsConfig : Entity<Guid>
 {
     private List<CustomRouteTransform> _transforms = []; // rows in CustomRouteTransforms; YARP applies them by Order
 
@@ -733,11 +725,11 @@ public class CustomTransformsConfig : Entity<string>
         set => _transforms = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    public CustomTransformsConfig(string id) : base(id)
+    public CustomTransformsConfig(Guid id) : base(id)
     {
     }
 
-    public CustomTransformsConfig(string id, List<CustomRouteTransform> transforms) : base(id)
+    public CustomTransformsConfig(List<CustomRouteTransform> transforms) : base(Guid.CreateVersion7())
     {
         Transforms = transforms;
     }
@@ -774,7 +766,7 @@ public class CustomRouteTransform : Entity<long>
 }
 [Table("RegisteredClientApplications")]
 [PrimaryKey("Id")]
-public class RegisteredClientApplication : Entity<long>
+public class RegisteredClientApplication : Entity<Guid>
 {
     private CustomRouteConfig _routeConfig;
     private User _owner;
@@ -790,11 +782,11 @@ public class RegisteredClientApplication : Entity<long>
         set => _owner = value ?? throw new ArgumentNullException(nameof(value));
     }
     
-    private RegisteredClientApplication(long id) : base(id)
+    private RegisteredClientApplication(Guid id) : base(id)
     {
     }
 
-    public RegisteredClientApplication(long id,CustomRouteConfig routeConfig,User owner) : base(id)
+    public RegisteredClientApplication(CustomRouteConfig routeConfig,User owner) : base(Guid.CreateVersion7())
     {
         Owner = owner;
         RouteConfig = routeConfig;

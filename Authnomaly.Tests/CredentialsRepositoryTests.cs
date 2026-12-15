@@ -11,7 +11,6 @@ namespace Authnomaly.Tests;
 public class CredentialsRepositoryTests : IDisposable
 {
     private readonly TestDb _db = new();
-    // Same order AuthService.Authenticate uses: add the user, then the credentials that point at it
     private static async Task<long> RegisterAsync(TestScope s, string username, string password)
     {
         var user = new User(0, username, $"{username}@example.com");
@@ -21,26 +20,21 @@ public class CredentialsRepositoryTests : IDisposable
         var creds = new AuthCredentials(0, Convert.ToBase64String(hashed.Hash), new User(userId,user.Username,user.Email), hashed.Salt);
         return await new CredentialsRepository(s.Context).Add(creds) == 0 ? 0 : userId;
     }
-
     private async Task<long> RegisterNewUser(string password = "OldPassw0rd!")
     {
         using var s = _db.NewScope();
         return await RegisterAsync(s, $"cred_{Guid.NewGuid():N}", password);
     }
-
-    // deleting the user removes its credentials too (cascade)
     private async Task CleanupUser(long userId)
     {
         using var s = _db.NewScope();
         await new UsersRepository(s.Context).Delete(userId);
     }
-
     private async Task<User> GetById(long id)
     {
         using var s = _db.NewScope();
         return await new UsersRepository(s.Context).FindById(id);
     }
-    
     [Fact]
     public async Task Add_ThenFindByUserId_AndFindById_ReturnSameData()
     {
@@ -61,9 +55,11 @@ public class CredentialsRepositoryTests : IDisposable
             Assert.True(Encryption.VerifyPassword("Passw0rd!x", Convert.FromBase64String(byUser.PasswordHash), byUser.Salt));
             Assert.False(Encryption.VerifyPassword("WrongPass", Convert.FromBase64String(byUser.PasswordHash), byUser.Salt));
         }
-        finally { await CleanupUser(userId); }
+        finally
+        {
+            await CleanupUser(userId);
+        }
     }
-
     [Fact]
     public async Task FindByUserId_AndFindById_UnknownId_ReturnZeroSentinel()
     {
@@ -72,20 +68,17 @@ public class CredentialsRepositoryTests : IDisposable
         Assert.Equal(0, (await repo.FindByUserId(-12345)).Id);
         Assert.Equal(0, (await repo.FindById(-12345)).Id);
     }
-
     [Fact]
     public async Task ChangePassword_ExistingUser_StoresNewHashAndSalt()
     {
         long userId = await RegisterNewUser("OldPassw0rd!");
         try
         {
-            (byte[] newPasswordHash, byte[] newPasswordSalt) newPassData = Encryption.HashPassword("newPasswOrd!"); 
+            (byte[] newPasswordHash, byte[] newPasswordSalt) newPassData = Encryption.HashPassword("NewPassw0rd!");
             AuthCredentials before;
             using (var s = _db.NewScope()) before = await new CredentialsRepository(s.Context).FindById(userId);
-
             using (var s = _db.NewScope())
                 Assert.True(await new CredentialsRepository(s.Context).ChangePassword(userId, Convert.ToBase64String(newPassData.newPasswordHash),newPassData.newPasswordSalt,before.PasswordHash,before.Salt));
-
             using var s2 = _db.NewScope();
             var after = await new CredentialsRepository(s2.Context).FindById(userId);
             Assert.NotEqual(before.PasswordHash, after.PasswordHash);
@@ -93,9 +86,11 @@ public class CredentialsRepositoryTests : IDisposable
             Assert.True(Encryption.VerifyPassword("NewPassw0rd!", Convert.FromBase64String(after.PasswordHash), after.Salt));
             Assert.False(Encryption.VerifyPassword("OldPassw0rd!", Convert.FromBase64String(after.PasswordHash), after.Salt));
         }
-        finally { await CleanupUser(userId); }
+        finally
+        {
+            await CleanupUser(userId);
+        }
     }
-
     [Fact]
     public async Task ChangePassword_UnknownUser_ReturnsFalse()
     {
@@ -110,7 +105,6 @@ public class CredentialsRepositoryTests : IDisposable
             oldCreds.PasswordHash,
             oldCreds.Salt));
     }
-
     [Fact]
     public async Task ChangeUsername_ExistingUser_Persists()
     {
@@ -123,20 +117,20 @@ public class CredentialsRepositoryTests : IDisposable
                 var user = await new UsersRepository(s.Context).FindById(userId); 
                 Assert.True(await new UsersRepository(s.Context).ChangeUsername(userId, user.Username,newName));
             }
-
             using var s2 = _db.NewScope();
             Assert.Equal(newName, (await new UsersRepository(s2.Context).FindById(userId)).Username);
         }
-        finally { await CleanupUser(userId); }
+        finally
+        {
+            await CleanupUser(userId);
+        }
     }
-
     [Fact]
     public async Task ChangeUsername_UnknownUser_ReturnsFalse()
     {
         using var s = _db.NewScope();
         Assert.False(await new UsersRepository(s.Context).ChangeUsername(-12345, "whatever","idc"));
     }
-
     [Fact]
     public async Task Delete_ExistingThenAgain_TrueThenFalse()
     {
@@ -149,9 +143,11 @@ public class CredentialsRepositoryTests : IDisposable
             Assert.False(await repo.Delete(userId));
             Assert.Equal(0, (await repo.FindById(userId)).Id);
         }
-        finally { await CleanupUser(userId); }
+        finally
+        {
+            await CleanupUser(userId);
+        }
     }
-
     [Theory]
     [InlineData(10)]
     public async Task ConcurrentRegistrations_DifferentUsers_AllSucceed(int tasks)
@@ -170,11 +166,11 @@ public class CredentialsRepositoryTests : IDisposable
             var repo = new CredentialsRepository(s.Context);
             foreach (var id in userIds) Assert.Equal(id, (await repo.FindByUserId(id)).Id);
         }
-        finally { foreach (var id in userIds) await CleanupUser(id); }
+        finally
+        {
+            foreach (var id in userIds) await CleanupUser(id);
+        }
     }
-
-    // Simulates N simultaneous registrations of the SAME username, each in its own scope like separate HTTP
-    // requests. The unique index on Users.Username must let exactly one through.
     [Theory]
     [InlineData(10)]
     public async Task ConcurrentRegistrations_SameUsername_OnlyOneSucceeds(int tasks)
@@ -202,9 +198,6 @@ public class CredentialsRepositoryTests : IDisposable
             if (user.Id != 0) await new UsersRepository(s.Context).Delete(user.Id);
         }
     }
-
-    // Many contexts renaming the same credentials at once: no exception,
-    // last writer wins, final value is one of the inputs
     [Theory]
     [InlineData(10)]
     public async Task ConcurrentChangeUsername_SameUser_EndsWithOneOfTheValues(int tasks)
@@ -222,8 +215,10 @@ public class CredentialsRepositoryTests : IDisposable
             using var s2 = _db.NewScope();
             Assert.Contains((await new UsersRepository(s2.Context).FindById(userId)).Username, names);
         }
-        finally { await CleanupUser(userId); }
+        finally
+        {
+            await CleanupUser(userId);
+        }
     }
-
     public void Dispose() => _db.Dispose();
 }

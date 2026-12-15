@@ -13,15 +13,15 @@ public class CustomRouteConfigMapper
             ?? throw new InvalidOperationException($"Route '{route.Id}': Cluster not loaded (Include(r => r.Cluster))");
         return new RouteConfig
         {
-            RouteId = route.Id,
+            RouteId = route.Id.ToString(),
             Match = route.Match,
             Order = route.Order,
-            ClusterId = cluster.Id,
+            ClusterId = cluster.Id.ToString(),
             MaxRequestBodySize = route.MaxRequestBodySize,
             Timeout = route.Timeout,
             // YARP takes policy NAMES; our policies are named by their Id
-            TimeoutPolicy = route.TimeoutPolicy?.Id,
-            CorsPolicy = route.CorsPolicy?.Id,
+            TimeoutPolicy = route.TimeoutPolicy?.Id.ToString(),
+            CorsPolicy = route.CorsPolicy?.Id.ToString(),
             Metadata = route.Metadata,
             Transforms = route.TransformsConfig is null ? null : CustomTransformsConfigMapper.ToTransforms(route.TransformsConfig),
             // AuthorizationPolicy, RateLimiterPolicy, OutputCachePolicy: left null, out of the thesis scope

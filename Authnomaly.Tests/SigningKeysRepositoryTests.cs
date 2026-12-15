@@ -10,8 +10,6 @@ using Xunit;
 
 namespace Authnomaly.Tests;
 
-// Reversible stand-in for the DataProtection-based implementation, so these tests exercise the repository
-// and not the Data Protection key ring
 internal sealed class FakeKeyProtection : ISigningKeyProtection
 {
     public string Encrypt(string privateKeyPem) => Convert.ToBase64String(Encoding.UTF8.GetBytes(privateKeyPem));
@@ -28,15 +26,12 @@ internal sealed class FakeKeyProtection : ISigningKeyProtection
 public class SigningKeysRepositoryTests : IDisposable
 {
     private readonly TestDb _db = new();
-
     private SigningKeysRepository NewRepo(TestScope s) => new(s.Context, new FakeKeyProtection());
-
     private async Task ClearKeys()
     {
         using var s = _db.NewScope();
         await s.Context.SigningKeys.ExecuteDeleteAsync();
     }
-
     private async Task<string> Rotate()
     {
         var pair = JwtUtils.CreatePair();
@@ -44,7 +39,6 @@ public class SigningKeysRepositoryTests : IDisposable
         Assert.True(await NewRepo(s).RotateKeyValuePair(pair.Key, pair.Value));
         return pair.Key.KeyId;
     }
-
     [Fact]
     public async Task RotateKeyValuePair_FirstKey_BecomesTheOnlyCurrentKey()
     {
@@ -59,9 +53,11 @@ public class SigningKeysRepositoryTests : IDisposable
             Assert.True(single.IsCurrent);
             Assert.Null(single.RetiredAt);
         }
-        finally { await ClearKeys(); }
+        finally
+        {
+            await ClearKeys();
+        }
     }
-
     [Fact]
     public async Task RotateKeyValuePair_Twice_OnlyTheNewestStaysCurrent()
     {
@@ -76,9 +72,11 @@ public class SigningKeysRepositoryTests : IDisposable
             Assert.Equal(2, await s.Context.SigningKeys.CountAsync());
             Assert.False((await s.Context.SigningKeys.SingleAsync(k => k.Kid == first)).IsCurrent);
         }
-        finally { await ClearKeys(); }
+        finally
+        {
+            await ClearKeys();
+        }
     }
-
     [Fact]
     public async Task RotateKeyValuePair_StoresPublicPemAndEncryptedPrivateKey()
     {
@@ -87,16 +85,17 @@ public class SigningKeysRepositoryTests : IDisposable
         {
             var pair = JwtUtils.CreatePair();
             using (var s = _db.NewScope()) Assert.True(await NewRepo(s).RotateKeyValuePair(pair.Key, pair.Value));
-
             using var s2 = _db.NewScope();
             var stored = await NewRepo(s2).GetLastActivePair();
             Assert.Equal(JwtUtils.ExportPublicKeyPem(pair.Key), stored.PublicKey);
             Assert.DoesNotContain("PRIVATE KEY", stored.EncryptedPrivateKey);
             Assert.Equal(JwtUtils.ExportPrivateKeyPem(pair.Value), new FakeKeyProtection().Decrypt(stored.EncryptedPrivateKey));
         }
-        finally { await ClearKeys(); }
+        finally
+        {
+            await ClearKeys();
+        }
     }
-
     [Fact]
     public async Task StoredKeyPair_CanSignAndVerifyJwt()
     {
@@ -105,16 +104,17 @@ public class SigningKeysRepositoryTests : IDisposable
         {
             var pair = JwtUtils.CreatePair();
             using (var s = _db.NewScope()) await NewRepo(s).RotateKeyValuePair(pair.Key, pair.Value);
-
             using var s2 = _db.NewScope();
             var stored = await NewRepo(s2).GetLastActivePair();
             var privateKey = new FakeKeyProtection().GetPrivateKey(stored);
             var jwt = JwtUtils.CreateJwt("testuser", Guid.NewGuid(), privateKey);
             Assert.True(await JwtUtils.ValidateJwt(jwt, pair.Key));
         }
-        finally { await ClearKeys(); }
+        finally
+        {
+            await ClearKeys();
+        }
     }
-
     [Fact]
     public async Task GetLastActivePair_AfterSeveralRotations_ReturnsTheNewest()
     {
@@ -127,9 +127,11 @@ public class SigningKeysRepositoryTests : IDisposable
             using var s = _db.NewScope();
             Assert.Equal(newest, (await NewRepo(s).GetLastActivePair()).Kid);
         }
-        finally { await ClearKeys(); }
+        finally
+        {
+            await ClearKeys();
+        }
     }
-
     [Fact]
     public async Task GetLastActivePair_NoKeys_ReturnsIdZeroSentinel()
     {
@@ -138,7 +140,6 @@ public class SigningKeysRepositoryTests : IDisposable
         Assert.Equal(0, (await NewRepo(s).GetLastActivePair()).Id);
         Assert.Empty(await NewRepo(s).GetCurrentActiveKeysAsync());
     }
-
     [Fact]
     public async Task CleanupExpiredKeys_RetiredInThePast_IsNoLongerCurrent_ButFutureOnesStay()
     {
@@ -148,7 +149,6 @@ public class SigningKeysRepositoryTests : IDisposable
             var expired = await Rotate();
             using (var s = _db.NewScope())
             {
-                // a second, still-valid key that is also marked current with a future retirement
                 s.Context.SigningKeys.Add(new SigningKey(0, "future-kid", "pub", "priv") { RetiredAt = DateTimeOffset.UtcNow.AddDays(1) });
                 await s.Context.SaveChangesAsync();
                 await s.Context.SigningKeys.Where(k => k.Kid == expired)
@@ -159,11 +159,11 @@ public class SigningKeysRepositoryTests : IDisposable
             var current = await NewRepo(s2).GetCurrentActiveKeysAsync();
             Assert.Equal("future-kid", Assert.Single(current).Kid);
         }
-        finally { await ClearKeys(); }
+        finally
+        {
+            await ClearKeys();
+        }
     }
-
-    // N simultaneous rotations, each in its own scope (e.g. several app instances). Whatever the interleaving,
-    // exactly one key must be current afterwards and every rotation must have stored its key.
     [Theory]
     [InlineData(10)]
     public async Task ConcurrentRotations_LeaveExactlyOneCurrentKey(int tasks)
@@ -176,8 +176,10 @@ public class SigningKeysRepositoryTests : IDisposable
             Assert.Equal(tasks, await s.Context.SigningKeys.CountAsync());
             Assert.Equal(1, await s.Context.SigningKeys.CountAsync(k => k.IsCurrent));
         }
-        finally { await ClearKeys(); }
+        finally
+        {
+            await ClearKeys();
+        }
     }
-
     public void Dispose() => _db.Dispose();
 }

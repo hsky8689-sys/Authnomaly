@@ -1,5 +1,6 @@
 ﻿using Authnomaly.Domain;
 using Authnomaly.Repositories.Interfaces;
+using Authnomaly.Utils;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -13,23 +14,25 @@ public class CustomCorsPoliciesRepository : IUsersCustomCorsPoliciesRepo
     {
         _context = context;
     }
-    public async Task<CustomCorsPolicy> FindById(string id)
+    public async Task<CustomCorsPolicy> FindById(Guid id)
     {
         var res = await _context.CustomCorsPolicies.FindAsync(id);
-        return res ?? new CustomCorsPolicy("not found");
+        return res ?? new CustomCorsPolicy(Guid.Empty);
     }
 
-    public async Task<bool> Delete(string id)
+    public async Task<bool> Delete(Guid id)
     {
+        if (EntityIds.IsDefault(id))
+            return false;
         var res = await _context.CustomCorsPolicies.Where(p=>p.Id.Equals(id)).ExecuteDeleteAsync();
         return res == 1;
     }
-    public async Task<string> Add(CustomCorsPolicy entity)
+    public async Task<Guid> Add(CustomCorsPolicy entity)
     {
         try
         {
-            string? res =  await _context.Database
-                .SqlQuery<string>(
+            Guid res =  await _context.Database
+                .SqlQuery<Guid>(
                     $@"
                     SELECT add_custom_cors_policy({entity.Id},
                                                   {entity.Origins.ToArray()},
@@ -41,16 +44,16 @@ public class CustomCorsPoliciesRepository : IUsersCustomCorsPoliciesRepo
                                                   {entity.PreflightMaxAge}) 
                     AS ""Value""")
                 .SingleOrDefaultAsync();
-            return res ?? "not found";
+            return res;
         }
         catch (PostgresException e)
         {
             _context.Entry(entity).State = EntityState.Detached;
             return e.SqlState switch
             {
-                PostgresErrorCodes.UniqueViolation => "unique key violated",
-                PostgresErrorCodes.ForeignKeyViolation => "bad value to foreign key",
-                _ => e.SqlState
+                PostgresErrorCodes.UniqueViolation => Guid.Empty,
+                PostgresErrorCodes.ForeignKeyViolation => Guid.Empty,
+                _ => Guid.Empty
             };
         }
     }
